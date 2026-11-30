@@ -126,6 +126,7 @@ set(QML_FILES
     qml/dialogs/PingErrorDialog.qml
     qml/dialogs/TaskDetailPopup.qml
     qml/dialogs/ConfirmSwitchDialog.qml
+    qml/dialogs/CloseConfirmDialog.qml
     qml/dialogs/UpdateDialog.qml
     qml/layouts/HeaderLayout.qml
     qml/layouts/BodyLayout.qml

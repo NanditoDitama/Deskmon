@@ -34,9 +34,8 @@ Window {
     }
 
     onClosing: function(close) {
-        console.log("Tombol 'X' ditekan. Menyembunyikan window ke tray.")
         close.accepted = false
-        window.hide()
+        closeConfirmDialog.open()
     }
 
     // =========================================================================
@@ -268,6 +267,21 @@ Window {
         id: pingErrorDialog
     }
 
+    CloseConfirmDialog {
+        id: closeConfirmDialog
+        onMinimizeToTrayRequested: {
+            console.log("Menyembunyikan window ke tray / menu bar.")
+            window.hide()
+        }
+        onQuitRequested: {
+            if (typeof logger !== "undefined") {
+                logger.requestApplicationQuit()
+            } else {
+                Qt.quit()
+            }
+        }
+    }
+
     Popup {
         id: reviewNotificationPopup
         width: 340
@@ -478,6 +492,7 @@ Window {
             liquidThemeOverlay.startWithToggle(function() {
                 Theme.hasCustomTheme = true
                 Theme.isDarkMode = !Theme.isDarkMode
+                Theme.appSettings.sync()
             })
         }
     }

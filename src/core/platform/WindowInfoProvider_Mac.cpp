@@ -7,6 +7,19 @@
 #include <CoreServices/CoreServices.h>
 #include <QProcess>
 #include <QRegularExpression>
+#include <QWindow>
+
+void configureMacWindowTitleBar(QWindow *window)
+{
+    if (!window) {
+        return;
+    }
+    NSView *nsView = reinterpret_cast<NSView *>(window->winId());
+    if (nsView && nsView.window) {
+        nsView.window.titleVisibility = NSWindowTitleHidden;
+        nsView.window.titlebarAppearsTransparent = YES;
+    }
+}
 
 static QString getBrowserUrlMac() {
     QProcess frontAppProc;

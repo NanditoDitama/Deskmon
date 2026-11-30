@@ -162,6 +162,7 @@ public:
     Q_INVOKABLE void checkForUpdatesSilent();
     Q_INVOKABLE void restartToApplyUpdate();
     Q_INVOKABLE void openUpdateReleasePage();
+    Q_INVOKABLE void requestApplicationQuit();
     Q_INVOKABLE QString apiBaseUrl() const;
     QString statusMessage() const;
 
@@ -228,6 +229,7 @@ signals:
     void currentAppIconPathChanged();
     void showPingErrorDialog(const QString &message);
     void hidePingErrorDialog();
+    void applicationQuitRequested();
     void showAuthTokenErrorWindow(const QString &message);
     void requestTaskDetails(int taskId, const QString &action, int nextTaskId);
     void taskDetailsSubmissionSuccess();

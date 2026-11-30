@@ -154,15 +154,21 @@ import QtCore
 QtObject {{
     id: i18n
 
-    // Bahasa aktif saat ini. Default: "en" (English), disimpan via QSettings
+    // Bahasa aktif saat ini. Awalnya mengikuti sistem jika user belum memilih manual, disimpan via QSettings
     property string currentLanguage: "en"
+    property bool hasCustomLanguage: false
 
     readonly property Settings langSettings: Settings {{
         category: "ui"
         property alias currentLanguage: i18n.currentLanguage
+        property alias hasCustomLanguage: i18n.hasCustomLanguage
     }}
 
     Component.onCompleted: {{
+        if (!hasCustomLanguage) {{
+            var sysLocale = Qt.locale().name.toLowerCase();
+            currentLanguage = sysLocale.indexOf("id") === 0 ? "id" : "en";
+        }}
         if (!strings[currentLanguage]) {{
             currentLanguage = "en";
         }}
@@ -240,11 +246,13 @@ QtObject {{
     }}
 
     /**
-     * Mengubah bahasa aktif ("en" atau "id")
+     * Mengubah bahasa aktif ("en" atau "id") dan menyimpan pilihan user secara permanen
      */
     function setLanguage(code) {{
         if (strings[code]) {{
+            hasCustomLanguage = true;
             currentLanguage = code;
+            langSettings.sync();
         }}
     }}
 }}

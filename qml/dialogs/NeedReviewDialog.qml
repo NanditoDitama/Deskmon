@@ -159,7 +159,7 @@ ApplicationWindow {
                         TextArea {
                             id: reasonInput
                             width: parent.width
-                            placeholderText: Lang.t("Example: Need verification from project manager, technical issues, etc.")
+                            placeholderText: text.length > 0 ? "" : Lang.t("Example: Need verification from project manager, technical issues, etc.")
                             placeholderTextColor: Theme.mutedTextColor
                             wrapMode: Text.Wrap
                             font.pixelSize: 13

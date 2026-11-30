@@ -80,7 +80,7 @@ Rectangle {
             // Reserve space on macOS for native traffic-light window controls
             Item {
                 visible: Qt.platform.os === "osx"
-                Layout.preferredWidth: Qt.platform.os === "osx" ? 68 : 0
+                Layout.preferredWidth: Qt.platform.os === "osx" ? 72 : 0
             }
 
             Image {
@@ -501,6 +501,7 @@ Rectangle {
                     anchors.left: parent.left
                     anchors.top: parent.top
                     anchors.bottom: parent.bottom
+                    radius: Theme.radiusSmall
                     width: Math.round(parent.width * (Math.min(100, Math.max(0, updateBtn.updProgress)) / 100.0))
                     color: Qt.alpha(Theme.primaryColor, Theme.isDarkMode ? 0.28 : 0.18)
 

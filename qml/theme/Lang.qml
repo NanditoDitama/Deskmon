@@ -5,15 +5,21 @@ import QtCore
 QtObject {
     id: i18n
 
-    // Bahasa aktif saat ini. Default: "en" (English), disimpan via QSettings
+    // Bahasa aktif saat ini. Awalnya mengikuti sistem jika user belum memilih manual, disimpan via QSettings
     property string currentLanguage: "en"
+    property bool hasCustomLanguage: false
 
     readonly property Settings langSettings: Settings {
         category: "ui"
         property alias currentLanguage: i18n.currentLanguage
+        property alias hasCustomLanguage: i18n.hasCustomLanguage
     }
 
     Component.onCompleted: {
+        if (!hasCustomLanguage) {
+            var sysLocale = Qt.locale().name.toLowerCase();
+            currentLanguage = sysLocale.indexOf("id") === 0 ? "id" : "en";
+        }
         if (!strings[currentLanguage]) {
             currentLanguage = "en";
         }
@@ -66,6 +72,7 @@ QtObject {
             "clockIn": "Clock In",
             "clockOut": "Clock Out",
             "Close": "Close",
+            "Close Application": "Close Application",
             "confirm": "Confirm",
             "confirmSwitch": "Switch to Project?",
             "confirmSwitchDesc": "You have an active task. Do you want to switch to this task?",
@@ -88,6 +95,8 @@ QtObject {
             "Detail pekerjaan Gagal dikirim!": "Failed to submit task details!",
             "dismiss": "Dismiss",
             "Dismiss": "Dismiss",
+            "Do you want to keep Deskmon running in the Menu Bar or quit the application completely?": "Do you want to keep Deskmon running in the Menu Bar or quit the application completely?",
+            "Do you want to keep Deskmon running in the System Tray or quit the application completely?": "Do you want to keep Deskmon running in the System Tray or quit the application completely?",
             "Download the latest installer from the Releases page to continue.": "Download the latest installer from the Releases page to continue.",
             "Downloading": "Downloading",
             "Downloading update package...": "Downloading update package...",
@@ -135,6 +144,7 @@ QtObject {
             "idleDetected": "Idle Detected",
             "idleMessage": "No mouse or keyboard activity detected for a while.",
             "indonesian": "Bahasa Indonesia",
+            "Keep in Menu Bar": "Keep in Menu Bar",
             "Koneksi ke server gagal atau timeout. Periksa koneksi internet Anda.": "Server connection failed or timed out. Please check your internet connection.",
             "Koneksi ke server gagal. Periksa koneksi internet, username, dan password Anda.": "Server connection failed. Please check your internet connection, username, and password.",
             "language": "Language",
@@ -148,6 +158,7 @@ QtObject {
             "loginFailed": "Login failed",
             "logout": "Logout",
             "Logout": "Logout",
+            "macOS Menu Bar": "macOS Menu Bar",
             "Mandatory Update": "Mandatory Update",
             "Mark as Need Review": "Mark as Need Review",
             "Maximize": "Maximize",
@@ -198,6 +209,7 @@ QtObject {
             "Profile picture updated successfully": "Profile picture updated successfully",
             "Provide a clear reason for review": "Provide a clear reason for review",
             "Quick Select": "Quick Select",
+            "Quit": "Quit",
             "Ready to Restart": "Ready to Restart",
             "Reason": "Reason",
             "Recent Activity": "Recent Activity",
@@ -222,6 +234,7 @@ QtObject {
             "Review Request Reason": "Review Request Reason",
             "Role": "Role",
             "Role not set": "Role not set",
+            "Run in Tray": "Run in Tray",
             "Running": "Running",
             "save": "Save",
             "Save": "Save",
@@ -256,6 +269,7 @@ QtObject {
             "switchToDarkMode": "Switch to Dark Mode",
             "switchToLightMode": "Switch to Light Mode",
             "Syncing Need Review...": "Syncing Need Review...",
+            "System Tray": "System Tray",
             "target": "Target",
             "Target": "Target",
             "Task Details": "Task Details",
@@ -354,6 +368,7 @@ QtObject {
             "clockIn": "Jam Masuk",
             "clockOut": "Jam Keluar",
             "Close": "Tutup",
+            "Close Application": "Tutup Aplikasi",
             "confirm": "Konfirmasi",
             "confirmSwitch": "Beralih ke Proyek?",
             "confirmSwitchDesc": "Ada pekerjaan yang sedang berjalan. Apakah Anda yakin ingin beralih?",
@@ -376,6 +391,8 @@ QtObject {
             "Detail pekerjaan Gagal dikirim!": "Detail pekerjaan Gagal dikirim!",
             "dismiss": "Abaikan",
             "Dismiss": "Abaikan",
+            "Do you want to keep Deskmon running in the Menu Bar or quit the application completely?": "Apakah Anda ingin Deskmon tetap berjalan di Menu Bar atau keluar dari aplikasi sepenuhnya?",
+            "Do you want to keep Deskmon running in the System Tray or quit the application completely?": "Apakah Anda ingin Deskmon tetap berjalan di System Tray atau keluar dari aplikasi sepenuhnya?",
             "Download the latest installer from the Releases page to continue.": "Unduh installer terbaru dari halaman Rilis untuk melanjutkan.",
             "Downloading": "Mengunduh",
             "Downloading update package...": "Mengunduh paket pembaruan...",
@@ -423,6 +440,7 @@ QtObject {
             "idleDetected": "Tidak Aktif Terdeteksi",
             "idleMessage": "Tidak ada aktivitas mouse atau keyboard dalam beberapa waktu.",
             "indonesian": "Bahasa Indonesia",
+            "Keep in Menu Bar": "Biarkan di Menu Bar",
             "Koneksi ke server gagal atau timeout. Periksa koneksi internet Anda.": "Koneksi ke server gagal atau timeout. Periksa koneksi internet Anda.",
             "Koneksi ke server gagal. Periksa koneksi internet, username, dan password Anda.": "Koneksi ke server gagal. Periksa koneksi internet, username, dan password Anda.",
             "language": "Bahasa",
@@ -436,6 +454,7 @@ QtObject {
             "loginFailed": "Gagal masuk",
             "logout": "Keluar",
             "Logout": "Keluar",
+            "macOS Menu Bar": "Menu Bar macOS",
             "Mandatory Update": "Pembaruan Wajib",
             "Mark as Need Review": "Tandai sebagai Perlu Tinjauan",
             "Maximize": "Maximize",
@@ -486,6 +505,7 @@ QtObject {
             "Profile picture updated successfully": "Foto profil berhasil diperbarui",
             "Provide a clear reason for review": "Berikan alasan yang jelas untuk peninjauan",
             "Quick Select": "Pilih Cepat",
+            "Quit": "Keluar",
             "Ready to Restart": "Siap Restart",
             "Reason": "Alasan",
             "Recent Activity": "Aktivitas Terkini",
@@ -510,6 +530,7 @@ QtObject {
             "Review Request Reason": "Alasan Permintaan Tinjauan",
             "Role": "Peran",
             "Role not set": "Peran belum ditetapkan",
+            "Run in Tray": "Jalankan di Tray",
             "Running": "Berjalan",
             "save": "Simpan",
             "Save": "Simpan",
@@ -544,6 +565,7 @@ QtObject {
             "switchToDarkMode": "Beralih ke Mode Gelap",
             "switchToLightMode": "Beralih ke Mode Terang",
             "Syncing Need Review...": "Syncing Need Review...",
+            "System Tray": "System Tray",
             "target": "Target",
             "Target": "Target",
             "Task Details": "Detail Tugas",
@@ -661,11 +683,13 @@ QtObject {
     }
 
     /**
-     * Mengubah bahasa aktif ("en" atau "id")
+     * Mengubah bahasa aktif ("en" atau "id") dan menyimpan pilihan user secara permanen
      */
     function setLanguage(code) {
         if (strings[code]) {
+            hasCustomLanguage = true;
             currentLanguage = code;
+            langSettings.sync();
         }
     }
 }

@@ -6,6 +6,8 @@
 #include <QString>
 #include <QStringList>
 
+class QWindow;
+
 struct WindowInfo {
     QString appName;
     QString title;
@@ -95,5 +97,11 @@ public:
         return true;
     }
 };
+
+#ifdef Q_OS_MACOS
+void configureMacWindowTitleBar(QWindow *window);
+#else
+inline void configureMacWindowTitleBar(QWindow *) {}
+#endif
 
 #endif // WINDOWINFOPROVIDER_H

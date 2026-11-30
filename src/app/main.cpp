@@ -23,6 +23,7 @@
 #include "features/updater/UpdateManager.h"
 #include "core/platform/ThemedIconProvider.h"
 #include "core/platform/AppIconProvider.h"
+#include "core/platform/WindowInfoProvider.h"
 
 // ===================================================================
 // Sistem Logging ke File dan Terminal
@@ -193,6 +194,8 @@ int main(int argc, char *argv[])
         return -1;
     }
 
+    configureMacWindowTitleBar(qmlWindow);
+
     // ===================================================================
     // 2. Sekarang qmlWindow dijamin tidak null, kita bisa definisikan fungsi
     // ===================================================================
@@ -200,6 +203,7 @@ int main(int argc, char *argv[])
         if (qmlWindow->visibility() == QWindow::Hidden) {
             qmlWindow->show();
         }
+        configureMacWindowTitleBar(qmlWindow);
         qmlWindow->showMaximized();
         qmlWindow->raise();
         qmlWindow->requestActivate();
@@ -250,6 +254,10 @@ int main(int argc, char *argv[])
     // 4. Definisikan dan hubungkan quitApplication SETELAH semuanya siap
     // ===================================================================
     auto proceedWithEarlyLeaveCheck = [&]() {
+        if (logger.currentUserId() == -1) {
+            app.quit();
+            return;
+        }
         if (isEarlyLeaveDialogShown) {
             qDebug() << "Early leave dialog already shown, opening application";
             showQmlWindow();
@@ -285,6 +293,7 @@ int main(int argc, char *argv[])
         showQmlWindow();
         quitApplication();
     });
+    QObject::connect(&logger, &AppController::applicationQuitRequested, &app, quitApplication);
     QObject::connect(&logger, &AppController::earlyLeaveReasonSubmitted, &app, &QCoreApplication::quit);
 
     trayIcon.setContextMenu(&trayMenu);

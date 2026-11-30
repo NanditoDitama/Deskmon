@@ -451,6 +451,10 @@ void AppController::openUpdateReleasePage() {
     QDesktopServices::openUrl(QUrl(urlStr));
 }
 
+void AppController::requestApplicationQuit() {
+    emit applicationQuitRequested();
+}
+
 QString AppController::updateState() const {
     return m_updateManager ? m_updateManager->updateState() : QStringLiteral("idle");
 }

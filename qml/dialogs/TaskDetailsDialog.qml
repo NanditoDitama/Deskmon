@@ -151,7 +151,7 @@ ApplicationWindow {
                         TextArea {
                             id: detailsInput
                             width: parent.width
-                            placeholderText: Lang.t("Example: Finished fixing bugs on a feature...")
+                            placeholderText: text.length > 0 ? "" : Lang.t("Example: Finished fixing bugs on a feature...")
                             placeholderTextColor: Theme.mutedTextColor
                             wrapMode: Text.Wrap
                             font.pixelSize: 13
