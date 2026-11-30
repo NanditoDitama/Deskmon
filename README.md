@@ -20,7 +20,8 @@
 ```text
 Deskmon/
 ├── .github/workflows/
-│   └── release.yml                     # CI/CD multi-OS build & generator version.json
+│   ├── release.yml                     # CI/CD multi-OS build & generator version.json
+│   └── unit-tests.yml                  # CI otomatis unit test C++ & QML (Linux, Windows, macOS)
 ├── installer/
 │   ├── assets/                         # Aset visual wizard Inno Setup (.bmp)
 │   ├── build_win_installer_package.bat # Packaging installer & update ZIP (Windows)
@@ -46,7 +47,7 @@ Deskmon/
 │   ├── app/                            # main.cpp & AppController
 │   ├── core/                           # ApiClient, DatabaseManager, repositories, platform
 │   └── features/                       # auth, tasks, tracking, productivity, worktime, profile, updater
-├── tests/                              # Unit tests (Qt Test) & E2E tests
+├── tests/                              # Unit tests (Qt Test & Qt Quick Test) & E2E tests
 ├── CMakeLists.txt
 ├── version.txt                         # Single source of truth versi aplikasi
 ├── build.bat                           # Skrip build cepat (Windows)
@@ -58,7 +59,7 @@ Deskmon/
 
 ## Prasyarat Build
 
-- **Qt 6** (`>= 6.8`, teruji dengan **Qt 6.12.0**) dengan modul: `Core`, `Gui`, `Qml`, `Quick`, `QuickControls2`, `Sql`, `Network`, `Widgets`, `Svg`, dan `Test` (jika `BUILD_TESTING=ON`).
+- **Qt 6** (`>= 6.8`, teruji dengan **Qt 6.12.0**) dengan modul: `Core`, `Gui`, `Qml`, `Quick`, `QuickControls2`, `Sql`, `Network`, `Widgets`, `Svg`, serta `Test` dan `QuickTest` (jika `BUILD_TESTING=ON`).
 - **CMake** `>= 3.16` dan **Ninja** (atau Make/MinGW Makefiles).
 - **Compiler C++17**:
   - Windows: MinGW-w64 (`mingw1310_64` / GCC)
@@ -94,15 +95,28 @@ Output executable berada di `build\Deskmon.exe`.
 
 ## Menjalankan Unit Test
 
+Pastikan proyek dikonfigurasi dengan `-DBUILD_TESTING=ON` (aktif secara default), lalu jalankan melalui `ctest`:
+
 ```bash
+# Menjalankan seluruh 6 suite unit test (mode headless/offscreen otomatis)
 ctest --test-dir build --output-on-failure
+
+# Menjalankan dengan output detail per test case
+ctest --test-dir build -V
+
+# Menjalankan satu suite tertentu saja
+ctest --test-dir build -V -R test_qml_components
 ```
 
 Target unit test yang tersedia di `tests/unit/`:
-- `test_database_and_repos`
-- `test_task_management`
-- `test_services_idle_auth`
-- `test_updater`
+- `test_database_and_repos` — Skema SQLite, migrasi database lama, seluruh repository, serta performa bulk sync & index.
+- `test_task_management` — Siklus hidup task, delay aktivasi 2 detik, penanganan race condition, HTTP 401, retry *Need Review*, dan sinkronisasi asinkron.
+- `test_services_idle_auth` — `ApiClient`, autentikasi & pengiriman `gateway_macs`, reset token, urutan logout, `IdleChecker`, serta kalkulasi produktivitas/jam kerja.
+- `test_updater` — Pengunduhan paket update `.zip`, verifikasi integritas SHA-256, fallback manual, dan generator skrip update per OS.
+- `test_app_controller_and_platform` — Orkestrasi `AppController`, validasi domain `WindowInfoProvider::isValidWebHost`, rendering/pewarnaan SVG `ThemedIconProvider`, serta normalisasi & parser gateway MAC lintas OS (Windows, macOS, Linux).
+- `test_qml_components` — Pengujian UI berbasis `Qt6::QuickTest` (`tst_ui_components.qml`) untuk kesetaraan kamus `Lang.qml` (`en`/`id`), palet `Theme.qml`, visibilitas placeholder input (`CustomTextField`, `NeedReviewDialog`, `TaskDetailsDialog`), dan dialog konfirmasi tutup aplikasi sesuai OS (`CloseConfirmDialog`).
+
+Seluruh suite di atas juga dijalankan otomatis di Linux, Windows, dan macOS setiap `push` / `pull_request` melalui workflow [.github/workflows/unit-tests.yml](.github/workflows/unit-tests.yml).
 
 ---
 

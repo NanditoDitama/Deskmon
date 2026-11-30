@@ -19,6 +19,12 @@ public:
 
     void setGatewayMacProvider(GatewayMacProvider provider);
     static QStringList collectGatewayMacs();
+    static QString normalizeMacAddress(const QString &raw);
+    static QStringList parseMacOsRouteGateways(const QString &routeOutput);
+    static QString parseArpMacFromOutput(const QString &arpOrNeighOutput);
+    static QStringList parseLinuxProcNetRouteGateways(const QString &procRouteContent);
+    static QStringList parseLinuxProcNetArpMacs(const QString &procArpContent, const QStringList &gatewayIps);
+    static QStringList parseLinuxIpRouteGateways(const QString &ipRouteOutput);
 
     int currentUserId() const { return m_currentUserId; }
     QString currentUsername() const { return m_currentUsername; }

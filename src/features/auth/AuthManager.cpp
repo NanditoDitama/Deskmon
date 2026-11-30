@@ -22,7 +22,17 @@
 
 namespace {
 
-QString normalizeMacAddress(const QString &raw)
+void appendUniqueMac(QStringList &out, const QString &mac)
+{
+    const QString norm = AuthManager::normalizeMacAddress(mac);
+    if (!norm.isEmpty() && !out.contains(norm)) {
+        out.append(norm);
+    }
+}
+
+} // namespace
+
+QString AuthManager::normalizeMacAddress(const QString &raw)
 {
     const QString cleaned = raw.trimmed().toLower().replace(':', '-');
     const QStringList parts = cleaned.split('-');
@@ -44,15 +54,78 @@ QString normalizeMacAddress(const QString &raw)
     return mac;
 }
 
-void appendUniqueMac(QStringList &out, const QString &mac)
+QStringList AuthManager::parseMacOsRouteGateways(const QString &routeOutput)
 {
-    const QString norm = normalizeMacAddress(mac);
-    if (!norm.isEmpty() && !out.contains(norm)) {
-        out.append(norm);
+    QStringList gatewayIps;
+    static const QRegularExpression gwRe(QStringLiteral(R"(gateway:\s*([0-9]+\.[0-9]+\.[0-9]+\.[0-9]+))"));
+    auto it = gwRe.globalMatch(routeOutput);
+    while (it.hasNext()) {
+        const QString gw = it.next().captured(1);
+        if (!gatewayIps.contains(gw)) {
+            gatewayIps << gw;
+        }
     }
+    return gatewayIps;
 }
 
-} // namespace
+QString AuthManager::parseArpMacFromOutput(const QString &arpOrNeighOutput)
+{
+    static const QRegularExpression macRe(QStringLiteral(R"(([0-9a-fA-F]{1,2}:[0-9a-fA-F]{1,2}:[0-9a-fA-F]{1,2}:[0-9a-fA-F]{1,2}:[0-9a-fA-F]{1,2}:[0-9a-fA-F]{1,2}))"));
+    const QRegularExpressionMatch m = macRe.match(arpOrNeighOutput);
+    return m.hasMatch() ? normalizeMacAddress(m.captured(1)) : QString();
+}
+
+QStringList AuthManager::parseLinuxProcNetRouteGateways(const QString &procRouteContent)
+{
+    QStringList gatewayIps;
+    const QStringList lines = procRouteContent.split(QLatin1Char('\n'));
+    for (int i = 1; i < lines.size(); ++i) {
+        const QString line = lines[i].trimmed();
+        if (line.isEmpty()) continue;
+        const QStringList cols = line.split(QRegularExpression(QStringLiteral("\\s+")), Qt::SkipEmptyParts);
+        if (cols.size() >= 3 && cols[1] == QStringLiteral("00000000")) {
+            bool ok = false;
+            const quint32 gwVal = cols[2].toUInt(&ok, 16);
+            if (ok && gwVal != 0) {
+                const QString ip = QStringLiteral("%1.%2.%3.%4")
+                    .arg(gwVal & 0xFF)
+                    .arg((gwVal >> 8) & 0xFF)
+                    .arg((gwVal >> 16) & 0xFF)
+                    .arg((gwVal >> 24) & 0xFF);
+                if (!gatewayIps.contains(ip)) gatewayIps << ip;
+            }
+        }
+    }
+    return gatewayIps;
+}
+
+QStringList AuthManager::parseLinuxProcNetArpMacs(const QString &procArpContent, const QStringList &gatewayIps)
+{
+    QStringList macs;
+    if (gatewayIps.isEmpty()) return macs;
+    const QStringList lines = procArpContent.split(QLatin1Char('\n'));
+    for (int i = 1; i < lines.size(); ++i) {
+        const QString line = lines[i].trimmed();
+        if (line.isEmpty()) continue;
+        const QStringList cols = line.split(QRegularExpression(QStringLiteral("\\s+")), Qt::SkipEmptyParts);
+        if (cols.size() >= 4 && gatewayIps.contains(cols[0])) {
+            appendUniqueMac(macs, cols[3]);
+        }
+    }
+    return macs;
+}
+
+QStringList AuthManager::parseLinuxIpRouteGateways(const QString &ipRouteOutput)
+{
+    QStringList gatewayIps;
+    static const QRegularExpression viaRe(QStringLiteral(R"(via\s+([0-9]+\.[0-9]+\.[0-9]+\.[0-9]+))"));
+    auto it = viaRe.globalMatch(ipRouteOutput);
+    while (it.hasNext()) {
+        const QString gw = it.next().captured(1);
+        if (!gatewayIps.contains(gw)) gatewayIps << gw;
+    }
+    return gatewayIps;
+}
 
 AuthManager::AuthManager(ApiClient *apiClient, UserRepository *userRepo, QObject *parent)
     : QObject(parent)
@@ -122,67 +195,28 @@ QStringList AuthManager::collectGatewayMacs()
     QProcess routeProc;
     routeProc.start(QStringLiteral("route"), {QStringLiteral("-n"), QStringLiteral("get"), QStringLiteral("default")});
     if (routeProc.waitForFinished(500) && routeProc.exitCode() == 0) {
-        const QString out = QString::fromUtf8(routeProc.readAllStandardOutput());
-        static const QRegularExpression gwRe(QStringLiteral(R"(gateway:\s*([0-9]+\.[0-9]+\.[0-9]+\.[0-9]+))"));
-        const QRegularExpressionMatch m = gwRe.match(out);
-        if (m.hasMatch()) {
-            gatewayIps << m.captured(1);
-        }
+        gatewayIps = parseMacOsRouteGateways(QString::fromUtf8(routeProc.readAllStandardOutput()));
     }
 
-    static const QRegularExpression macRe(QStringLiteral(R"(([0-9a-fA-F]{1,2}:[0-9a-fA-F]{1,2}:[0-9a-fA-F]{1,2}:[0-9a-fA-F]{1,2}:[0-9a-fA-F]{1,2}:[0-9a-fA-F]{1,2}))"));
     for (const QString &gw : gatewayIps) {
         QProcess arpProc;
         arpProc.start(QStringLiteral("arp"), {QStringLiteral("-n"), gw});
         if (arpProc.waitForFinished(500) && arpProc.exitCode() == 0) {
-            const QString arpOut = QString::fromUtf8(arpProc.readAllStandardOutput());
-            const QRegularExpressionMatch m = macRe.match(arpOut);
-            if (m.hasMatch()) {
-                appendUniqueMac(macs, m.captured(1));
-            }
+            appendUniqueMac(macs, parseArpMacFromOutput(QString::fromUtf8(arpProc.readAllStandardOutput())));
         }
     }
 #else
     QStringList gatewayIps;
     QFile routeFile(QStringLiteral("/proc/net/route"));
     if (routeFile.open(QIODevice::ReadOnly | QIODevice::Text)) {
-        bool firstLine = true;
-        while (!routeFile.atEnd()) {
-            const QString line = QString::fromUtf8(routeFile.readLine()).trimmed();
-            if (firstLine) {
-                firstLine = false;
-                continue;
-            }
-            const QStringList cols = line.split(QRegularExpression(QStringLiteral("\\s+")), Qt::SkipEmptyParts);
-            if (cols.size() >= 3 && cols[1] == QStringLiteral("00000000")) {
-                bool ok = false;
-                const quint32 gwVal = cols[2].toUInt(&ok, 16);
-                if (ok && gwVal != 0) {
-                    const QString ip = QStringLiteral("%1.%2.%3.%4")
-                        .arg(gwVal & 0xFF)
-                        .arg((gwVal >> 8) & 0xFF)
-                        .arg((gwVal >> 16) & 0xFF)
-                        .arg((gwVal >> 24) & 0xFF);
-                    if (!gatewayIps.contains(ip)) gatewayIps << ip;
-                }
-            }
-        }
+        gatewayIps = parseLinuxProcNetRouteGateways(QString::fromUtf8(routeFile.readAll()));
     }
 
     if (!gatewayIps.isEmpty()) {
         QFile arpFile(QStringLiteral("/proc/net/arp"));
         if (arpFile.open(QIODevice::ReadOnly | QIODevice::Text)) {
-            bool firstLine = true;
-            while (!arpFile.atEnd()) {
-                const QString line = QString::fromUtf8(arpFile.readLine()).trimmed();
-                if (firstLine) {
-                    firstLine = false;
-                    continue;
-                }
-                const QStringList cols = line.split(QRegularExpression(QStringLiteral("\\s+")), Qt::SkipEmptyParts);
-                if (cols.size() >= 4 && gatewayIps.contains(cols[0])) {
-                    appendUniqueMac(macs, cols[3]);
-                }
+            for (const QString &m : parseLinuxProcNetArpMacs(QString::fromUtf8(arpFile.readAll()), gatewayIps)) {
+                appendUniqueMac(macs, m);
             }
         }
     }
@@ -191,18 +225,12 @@ QStringList AuthManager::collectGatewayMacs()
         QProcess ipRoute;
         ipRoute.start(QStringLiteral("ip"), {QStringLiteral("route"), QStringLiteral("show"), QStringLiteral("default")});
         if (ipRoute.waitForFinished(400) && ipRoute.exitCode() == 0) {
-            const QString routeOut = QString::fromUtf8(ipRoute.readAllStandardOutput());
-            static const QRegularExpression viaRe(QStringLiteral(R"(via\s+([0-9]+\.[0-9]+\.[0-9]+\.[0-9]+))"));
-            auto it = viaRe.globalMatch(routeOut);
-            while (it.hasNext()) {
-                const QString gw = it.next().captured(1);
+            const QStringList viaGateways = parseLinuxIpRouteGateways(QString::fromUtf8(ipRoute.readAllStandardOutput()));
+            for (const QString &gw : viaGateways) {
                 QProcess neighProc;
                 neighProc.start(QStringLiteral("ip"), {QStringLiteral("neigh"), QStringLiteral("show"), gw});
                 if (neighProc.waitForFinished(400) && neighProc.exitCode() == 0) {
-                    const QString neighOut = QString::fromUtf8(neighProc.readAllStandardOutput());
-                    static const QRegularExpression macRe(QStringLiteral(R"(([0-9a-fA-F]{2}(?::[0-9a-fA-F]{2}){5}))"));
-                    const QRegularExpressionMatch mm = macRe.match(neighOut);
-                    if (mm.hasMatch()) appendUniqueMac(macs, mm.captured(1));
+                    appendUniqueMac(macs, parseArpMacFromOutput(QString::fromUtf8(neighProc.readAllStandardOutput())));
                 }
             }
         }

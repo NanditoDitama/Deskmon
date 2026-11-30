@@ -1,0 +1,113 @@
+name: Unit Tests (Multi-OS)
+
+on:
+  push:
+    branches:
+      - main
+      - master
+      - develop
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test-linux:
+    name: Unit Tests (Linux x64)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Linux System Dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libgl1-mesa-dev libx11-dev libxss-dev libxcb-cursor0 libxkbcommon-dev ninja-build
+
+      - name: Install Qt 6 (Linux)
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: "6.12.0"
+          host: "linux"
+          target: "desktop"
+          arch: "linux_gcc_64"
+
+      - name: Configure & Build Tests
+        run: |
+          cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON
+          cmake --build build --parallel
+
+      - name: Run CTest
+        run: |
+          ctest --test-dir build --output-on-failure
+
+  test-windows:
+    name: Unit Tests (Windows x64)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Qt 6 (MinGW)
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: "6.12.0"
+          host: "windows"
+          target: "desktop"
+          arch: "win64_mingw"
+          dir: "${{ github.workspace }}/Qt"
+          aqtsource: "git+https://github.com/miurahr/aqtinstall.git"
+
+      - name: Configure, Build & Run CTest
+        shell: pwsh
+        run: |
+          $qtDir = $env:QT_ROOT_DIR
+          if (-not $qtDir -and $env:Qt6_DIR) { $qtDir = (Resolve-Path "$env:Qt6_DIR\..\..\..").Path }
+          if (-not $qtDir) {
+            $windeploy = Get-ChildItem "${{ github.workspace }}/Qt" -Recurse -Filter "windeployqt.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
+            if ($windeploy) { $qtDir = Split-Path $windeploy.DirectoryName }
+          }
+          if (-not $qtDir) { throw "Qt directory not found after install-qt-action." }
+
+          try {
+            $allTools = python -m aqt list-tool windows desktop 2>$null | ForEach-Object { $_.Trim() } | Where-Object { $_ -match '^tools_mingw(\d+)$' }
+            $toolGroup = ($allTools | Sort-Object { if ($_ -match '(\d+)$') { [int]$matches[1] } else { 0 } } -Descending | Select-Object -First 1)
+            if (-not $toolGroup) { $toolGroup = "tools_mingw1310" }
+            $mingwArch = (python -m aqt list-tool windows desktop $toolGroup 2>$null | ForEach-Object { $_.Trim() } | Where-Object { $_ -match 'win64_mingw' } | Select-Object -Last 1)
+            if (-not $mingwArch) { $mingwArch = "qt.tools.win64_mingw1310" }
+            python -m aqt install-tool --outputdir "${{ github.workspace }}/Qt" windows desktop $toolGroup $mingwArch
+          } catch {}
+
+          $mingwBin = (Get-ChildItem "${{ github.workspace }}/Qt" -Recurse -Directory -Filter "mingw*_64" -ErrorAction SilentlyContinue | Where-Object { $_.Name -notmatch 'mingw810' } | Sort-Object { if ($_.Name -match 'mingw(\d+)_64') { [int]$matches[1] } else { 0 } } -Descending | ForEach-Object { Join-Path $_.FullName "bin" } | Where-Object { Test-Path (Join-Path $_ "g++.exe") } | Select-Object -First 1)
+          if (-not $mingwBin -and (Test-Path "C:\mingw64\bin\g++.exe")) { $mingwBin = "C:\mingw64\bin" }
+          if (-not $mingwBin -and (Test-Path "C:\msys64\mingw64\bin\g++.exe")) { $mingwBin = "C:\msys64\mingw64\bin" }
+          if (-not $mingwBin) {
+            $gpp = Get-Command g++ -ErrorAction SilentlyContinue
+            if ($gpp) { $mingwBin = $gpp.Source | Split-Path }
+          }
+          if (-not $mingwBin) { throw "MinGW toolchain not found." }
+
+          $env:PATH = "$qtDir\bin;$mingwBin;$env:PATH"
+          $genArgs = if (Get-Command ninja -ErrorAction SilentlyContinue) { @("-G", "Ninja") } else { @("-G", "MinGW Makefiles") }
+          cmake -B build @genArgs -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON -DCMAKE_PREFIX_PATH="$qtDir"
+          cmake --build build --parallel
+          ctest --test-dir build --output-on-failure
+
+  test-macos:
+    name: Unit Tests (macOS)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Qt 6 (macOS)
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: "6.12.0"
+          host: "mac"
+          target: "desktop"
+          arch: "clang_64"
+
+      - name: Configure, Build & Run CTest
+        run: |
+          cmake -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON
+          cmake --build build --parallel
+          ctest --test-dir build --output-on-failure

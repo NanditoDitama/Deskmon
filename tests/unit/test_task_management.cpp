@@ -5,8 +5,10 @@
 #include <QJsonArray>
 #include <QJsonObject>
 #include <QDateTime>
+#include <QNetworkProxyFactory>
 #include <QSettings>
 #include <QSqlQuery>
+#include <QThreadPool>
 #include <algorithm>
 
 #include "MockHttpServer.h"
@@ -22,6 +24,13 @@ class TestTaskManagement : public QObject
     Q_OBJECT
 
 private slots:
+    void initTestCase()
+    {
+        QNetworkProxyFactory::setUseSystemConfiguration(false);
+        QCoreApplication::setOrganizationName(QStringLiteral("DeskmonUnitTests"));
+        QCoreApplication::setApplicationName(QStringLiteral("DeskmonTaskUnitTests"));
+    }
+
     void init()
     {
         m_tempDir = std::make_unique<QTemporaryDir>();
@@ -45,6 +54,7 @@ private slots:
 
     void cleanup()
     {
+        QThreadPool::globalInstance()->waitForDone(3000);
         QSettings().remove(QStringLiteral("need_review_queue"));
         m_taskManager.reset();
         m_authManager.reset();
