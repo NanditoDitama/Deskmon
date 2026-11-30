@@ -4,6 +4,7 @@ import QtTest
 import "../../../qml/theme"
 import "../../../qml/components"
 import "../../../qml/dialogs"
+import "../../../qml/layouts"
 
 Item {
     id: root
@@ -62,6 +63,35 @@ Item {
     Component {
         id: taskDetailsComp
         TaskDetailsDialog {}
+    }
+
+    Component {
+        id: headerLayoutComp
+        HeaderLayout {
+            width: 800
+            username: "tester"
+        }
+    }
+
+    function findByObjectName(item, objName) {
+        if (!item) return null
+        if (item.objectName === objName) return item
+        if (item.contentItem) {
+            var fromContent = findByObjectName(item.contentItem, objName)
+            if (fromContent) return fromContent
+        }
+        var kids = item.children || []
+        for (var i = 0; i < kids.length; ++i) {
+            var found = findByObjectName(kids[i], objName)
+            if (found) return found
+        }
+        if (item.data) {
+            for (var j = 0; j < item.data.length; ++j) {
+                var fromData = findByObjectName(item.data[j], objName)
+                if (fromData) return fromData
+            }
+        }
+        return null
     }
 
     TestCase {
@@ -223,6 +253,69 @@ Item {
             skipBtn.clicked()
             compare(logger.lastClosedAction, "switch")
             dlg.close()
+        }
+
+        function test_header_layout_update_visibility_and_settings_menu() {
+            Lang.currentLanguage = "en"
+            logger.reset()
+
+            var header = createTemporaryObject(headerLayoutComp, root)
+            verify(header !== null)
+
+            var updateBtn = findByObjectName(header, "headerUpdateBtn")
+            var spinner = findByObjectName(header, "headerUpdateSpinner")
+            var checkMenuItem = findByObjectName(header, "checkUpdateMenuItem")
+            verify(updateBtn !== null)
+            verify(spinner !== null)
+            verify(checkMenuItem !== null)
+
+            // Hidden in idle, checking, and error states
+            compare(updateBtn.visible, false)
+
+            logger.updateState = "checking"
+            compare(updateBtn.visible, false)
+            compare(header.updateStatusLabel(false), "Checking...")
+
+            logger.updateState = "error"
+            compare(updateBtn.visible, false)
+
+            // Settings menu Check Update action triggers checkForUpdates() when idle
+            logger.updateState = "idle"
+            checkMenuItem.triggered()
+            compare(logger.checkForUpdatesCalls, 1)
+
+            // Visible with loading spinner & progress during downloading/verifying/extracting
+            logger.updateState = "downloading"
+            logger.updateProgress = 64
+            compare(updateBtn.visible, true)
+            compare(spinner.visible, true)
+            compare(header.updateStatusLabel(false), "Downloading 64%")
+
+            logger.updateState = "extracting"
+            logger.updateProgress = 95
+            compare(updateBtn.visible, true)
+            compare(spinner.visible, true)
+
+            // Visible as Restart Application button without spinner when ready
+            logger.updateState = "ready"
+            logger.availableUpdateVersion = "2.1.0.0"
+            compare(updateBtn.visible, true)
+            compare(spinner.visible, false)
+            compare(header.updateStatusLabel(false), "Restart Application")
+
+            // Clicking menu item or header button when ready restarts to apply update
+            checkMenuItem.triggered()
+            compare(logger.restartToApplyUpdateCalls, 1)
+            header.handleUpdateAction()
+            compare(logger.restartToApplyUpdateCalls, 2)
+
+            // Visible in manual fallback state and opens release page
+            logger.updateState = "manual"
+            compare(updateBtn.visible, true)
+            compare(spinner.visible, false)
+            compare(header.updateStatusLabel(false), "Update Available")
+            header.handleUpdateAction()
+            compare(logger.openReleasePageCalls, 1)
         }
     }
 

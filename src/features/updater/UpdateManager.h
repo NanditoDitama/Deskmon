@@ -12,6 +12,7 @@ class ApiClient;
 class QNetworkReply;
 class QFile;
 class QProcess;
+class QTimer;
 
 /**
  * @brief Result metadata describing a staged update ready to apply on restart or reopen.
@@ -66,11 +67,20 @@ public:
     void setUpdatesRootDir(const QString &dirPath);
     QString updatesRootDir() const;
 
+    static constexpr int kDefaultPeriodicCheckIntervalMs = 3 * 60 * 1000;
+
     /**
      * @brief Checks manifest JSON and automatically begins downloading if an asset exists.
      * @param silent When true, suppresses "up-to-date" / transient offline toasts.
      */
     void checkForUpdates(bool silent = false);
+
+    /**
+     * @brief Starts periodic silent background update checks (default: every 3 minutes).
+     */
+    void startPeriodicCheck(int intervalMs = kDefaultPeriodicCheckIntervalMs);
+    void stopPeriodicCheck();
+    bool isPeriodicCheckActive() const;
 
     /**
      * @brief Arms update swap on exit (with relaunch) for Restart to Update action.
@@ -170,6 +180,7 @@ private:
     QPointer<QNetworkReply> m_activeDownloadReply;
     std::unique_ptr<QFile> m_downloadPartFile;
     QPointer<QProcess> m_extractProcess;
+    QTimer *m_periodicCheckTimer = nullptr;
 
     bool m_armedOnExit = false;
     bool m_relaunchOnExit = false;

@@ -440,6 +440,12 @@ void AppController::checkForUpdatesSilent() {
     }
 }
 
+void AppController::startPeriodicUpdateCheck(int intervalMs) {
+    if (m_updateManager) {
+        m_updateManager->startPeriodicCheck(intervalMs);
+    }
+}
+
 void AppController::restartToApplyUpdate() {
     if (m_updateManager) {
         m_updateManager->armRestartToUpdate();

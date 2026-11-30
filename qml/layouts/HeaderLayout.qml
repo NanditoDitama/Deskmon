@@ -21,6 +21,46 @@ Rectangle {
 
     property string username: ""
     readonly property bool isCompact: Window.window ? Window.window.width < 1060 : false
+    readonly property string updState: (typeof logger !== "undefined" && logger.updateState) ? logger.updateState : "idle"
+    readonly property int updProgress: (typeof logger !== "undefined" && logger.updateProgress !== undefined) ? logger.updateProgress : 0
+    readonly property bool isUpdateChecking: updState === "checking"
+    readonly property bool isUpdateDownloading: updState === "downloading" || updState === "verifying" || updState === "extracting"
+    readonly property bool isUpdateReady: updState === "ready"
+    readonly property bool isUpdateManual: updState === "manual"
+
+    function handleUpdateAction() {
+        if (typeof logger === "undefined") {
+            return
+        }
+        if (root.isUpdateReady) {
+            logger.restartToApplyUpdate()
+        } else if (root.isUpdateChecking || root.isUpdateDownloading) {
+            return
+        } else if (root.isUpdateManual) {
+            logger.openUpdateReleasePage()
+        } else {
+            logger.checkForUpdates()
+        }
+    }
+
+    function updateStatusLabel(showVersionOnReady) {
+        if (root.isUpdateReady) {
+            if (showVersionOnReady && typeof logger !== "undefined" && logger.availableUpdateVersion) {
+                return Lang.t("Restart Application") + " (v" + logger.availableUpdateVersion + ")"
+            }
+            return Lang.t("Restart Application")
+        }
+        if (root.isUpdateDownloading) {
+            return Lang.t("Downloading") + " " + root.updProgress + "%"
+        }
+        if (root.isUpdateChecking) {
+            return Lang.t("Checking...")
+        }
+        if (root.isUpdateManual) {
+            return Lang.t("Update Available")
+        }
+        return Lang.t("Check Update")
+    }
 
     signal profileClicked()
     signal logoutClicked()
@@ -186,12 +226,12 @@ Rectangle {
                     id: settingsMenu
                     y: settingsBtn.height + 8
                     x: -width + settingsBtn.width
-                    width: 224
+                    width: 240
                     padding: 6
                     transformOrigin: Item.TopRight
 
                     background: Rectangle {
-                        implicitWidth: 224
+                        implicitWidth: 240
                         color: Theme.cardColor
                         radius: Theme.radiusMedium
                         border.color: Theme.borderColor
@@ -236,6 +276,63 @@ Rectangle {
                         }
                         onTriggered: {
                             Theme.toggleDarkMode()
+                        }
+                    }
+
+                    // --- Check Update Item ---
+                    MenuItem {
+                        id: checkUpdateMenuItem
+                        objectName: "checkUpdateMenuItem"
+                        height: 38
+                        background: Rectangle {
+                            color: checkUpdateMenuItem.hovered ? (Theme.isDarkMode ? Qt.rgba(1,1,1,0.08) : Qt.rgba(0,0,0,0.05)) : "transparent"
+                            radius: Theme.radiusSmall
+                        }
+                        contentItem: RowLayout {
+                            spacing: 10
+                            anchors.fill: parent
+                            anchors.leftMargin: 12
+                            anchors.rightMargin: 12
+
+                            Image {
+                                id: menuUpdateIcon
+                                source: "image://icon/refresh.svg?" + ((root.isUpdateReady || root.isUpdateDownloading) ? Theme.primaryColor : Theme.textColor)
+                                Layout.preferredWidth: 16
+                                Layout.preferredHeight: 16
+                                Layout.maximumWidth: 16
+                                Layout.maximumHeight: 16
+                                sourceSize.width: 48
+                                sourceSize.height: 48
+                                fillMode: Image.PreserveAspectFit
+                                smooth: true
+                                mipmap: true
+                                opacity: 0.85
+
+                                RotationAnimation on rotation {
+                                    running: settingsMenu.visible && (root.isUpdateChecking || root.isUpdateDownloading)
+                                    loops: Animation.Infinite
+                                    from: 0
+                                    to: 360
+                                    duration: 1000
+                                    onRunningChanged: {
+                                        if (!running) {
+                                            menuUpdateIcon.rotation = 0
+                                        }
+                                    }
+                                }
+                            }
+                            Text {
+                                text: root.updateStatusLabel(false)
+                                font.pixelSize: Theme.fontSizeSmall
+                                font.weight: (root.isUpdateReady || root.isUpdateDownloading) ? Font.DemiBold : Font.Medium
+                                color: root.isUpdateReady ? Theme.primaryColor : Theme.textColor
+                                Layout.fillWidth: true
+                                elide: Text.ElideRight
+                                verticalAlignment: Text.AlignVCenter
+                            }
+                        }
+                        onTriggered: {
+                            root.handleUpdateAction()
                         }
                     }
 
@@ -459,34 +556,30 @@ Rectangle {
                 }
             }
 
-            // Dynamic Auto-Update Pill Button (Check Update -> Updating XX% -> Restart to Update)
+            // Dynamic Auto-Update Pill Button (hidden when idle/checking/error; shown only when downloading/staging/ready/manual)
             Rectangle {
                 id: updateBtn
+                objectName: "headerUpdateBtn"
                 anchors.verticalCenter: parent.verticalCenter
-
-                readonly property string updState: (typeof logger !== "undefined" && logger.updateState) ? logger.updateState : "idle"
-                readonly property int updProgress: (typeof logger !== "undefined" && logger.updateProgress !== undefined) ? logger.updateProgress : 0
-                readonly property bool isWorking: updState === "checking" || updState === "downloading" || updState === "verifying" || updState === "extracting"
-                readonly property bool isReady: updState === "ready"
-                readonly property bool isManual: updState === "manual"
+                visible: root.isUpdateDownloading || root.isUpdateReady || root.isUpdateManual
 
                 implicitHeight: Theme.controlHeight
-                implicitWidth: Math.max(updateContentRow.implicitWidth + (root.isCompact ? 20 : 24), 96)
+                implicitWidth: Math.max(updateContentRow.implicitWidth + (root.isCompact ? 20 : 24), 108)
                 height: Theme.controlHeight
                 width: implicitWidth
                 radius: Theme.radiusSmall
                 clip: true
 
-                color: isReady
+                color: root.isUpdateReady
                        ? (updateArea.containsMouse ? Qt.lighter(Theme.primaryColor, 1.12) : Theme.primaryColor)
                        : (updateArea.containsMouse
                           ? (Theme.isDarkMode ? Qt.rgba(1, 1, 1, 0.14) : Qt.rgba(0, 0, 0, 0.06))
-                          : "transparent")
-                border.color: isReady
+                          : (root.isUpdateDownloading ? Qt.alpha(Theme.primaryColor, Theme.isDarkMode ? 0.10 : 0.06) : "transparent"))
+                border.color: root.isUpdateReady
                               ? Theme.primaryColor
-                              : (isWorking
+                              : (root.isUpdateDownloading
                                  ? Theme.primaryColor
-                                 : (isManual
+                                 : (root.isUpdateManual
                                     ? Theme.accentColor
                                     : (Theme.isDarkMode ? Qt.rgba(1, 1, 1, 0.22) : Theme.borderColor)))
                 border.width: 1
@@ -497,13 +590,13 @@ Rectangle {
 
                 // Smooth progress fill layer while downloading/verifying/extracting
                 Rectangle {
-                    visible: updateBtn.isWorking && updateBtn.updProgress > 0
+                    visible: root.isUpdateDownloading && root.updProgress > 0
                     anchors.left: parent.left
                     anchors.top: parent.top
                     anchors.bottom: parent.bottom
                     radius: Theme.radiusSmall
-                    width: Math.round(parent.width * (Math.min(100, Math.max(0, updateBtn.updProgress)) / 100.0))
-                    color: Qt.alpha(Theme.primaryColor, Theme.isDarkMode ? 0.28 : 0.18)
+                    width: Math.round(parent.width * (Math.min(100, Math.max(0, root.updProgress)) / 100.0))
+                    color: Qt.alpha(Theme.primaryColor, Theme.isDarkMode ? 0.30 : 0.20)
 
                     Behavior on width { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
                 }
@@ -511,46 +604,51 @@ Rectangle {
                 Row {
                     id: updateContentRow
                     anchors.centerIn: parent
-                    spacing: 6
+                    spacing: 7
 
-                    Rectangle {
-                        id: updatePulseDot
-                        visible: updateBtn.isWorking
-                        width: 7
-                        height: 7
-                        radius: 3.5
-                        color: Theme.primaryColor
+                    // Circular loading spinner while downloading/verifying/extracting
+                    Canvas {
+                        id: updateSpinner
+                        objectName: "headerUpdateSpinner"
+                        visible: root.isUpdateDownloading
+                        width: 14
+                        height: 14
                         anchors.verticalCenter: parent.verticalCenter
+                        readonly property color strokeColor: Theme.primaryColor
 
-                        SequentialAnimation on opacity {
-                            running: updatePulseDot.visible
+                        onStrokeColorChanged: requestPaint()
+                        onPaint: {
+                            var ctx = getContext("2d")
+                            ctx.reset()
+                            ctx.lineWidth = 2.0
+                            ctx.lineCap = "round"
+                            ctx.strokeStyle = Qt.alpha(strokeColor, 0.22)
+                            ctx.beginPath()
+                            ctx.arc(width / 2, height / 2, 5.2, 0, Math.PI * 2)
+                            ctx.stroke()
+
+                            ctx.strokeStyle = strokeColor
+                            ctx.beginPath()
+                            ctx.arc(width / 2, height / 2, 5.2, -Math.PI / 2, Math.PI * 0.9)
+                            ctx.stroke()
+                        }
+
+                        RotationAnimation on rotation {
+                            running: updateSpinner.visible && updateBtn.visible
                             loops: Animation.Infinite
-                            NumberAnimation { from: 1.0; to: 0.3; duration: 600 }
-                            NumberAnimation { from: 0.3; to: 1.0; duration: 600 }
+                            from: 0
+                            to: 360
+                            duration: 850
                         }
                     }
 
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
-                        text: {
-                            if (updateBtn.isReady) {
-                                return Lang.t("Restart Application")
-                            }
-                            if (updateBtn.updState === "downloading" || updateBtn.updState === "verifying" || updateBtn.updState === "extracting") {
-                                return Lang.t("Downloading") + " " + updateBtn.updProgress + "%"
-                            }
-                            if (updateBtn.updState === "checking") {
-                                return Lang.t("Checking...")
-                            }
-                            if (updateBtn.isManual) {
-                                return Lang.t("Update Available")
-                            }
-                            return Lang.t("Check Update")
-                        }
-                        color: updateBtn.isReady ? "#FFFFFF" : Theme.textColor
+                        text: root.updateStatusLabel(false)
+                        color: root.isUpdateReady ? "#FFFFFF" : Theme.textColor
                         font.pixelSize: 12
                         font.family: "Segoe UI"
-                        font.weight: updateBtn.isReady ? Font.DemiBold : Font.Medium
+                        font.weight: (root.isUpdateReady || root.isUpdateDownloading) ? Font.DemiBold : Font.Medium
                     }
                 }
 
@@ -559,33 +657,11 @@ Rectangle {
                     anchors.fill: parent
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
-                    onClicked: {
-                        if (typeof logger === "undefined") {
-                            return
-                        }
-                        if (updateBtn.isReady) {
-                            logger.restartToApplyUpdate()
-                        } else if (updateBtn.isWorking) {
-                            // Keep progress silently inside the header button without blocking modal dialog
-                            return
-                        } else if (updateBtn.isManual) {
-                            logger.openUpdateReleasePage()
-                        } else {
-                            logger.checkForUpdates()
-                        }
-                    }
+                    onClicked: root.handleUpdateAction()
                 }
 
                 CustomToolTip {
-                    text: {
-                        if (updateBtn.isReady) {
-                            return Lang.t("Restart Application") + " (v" + (logger.availableUpdateVersion || "") + ")"
-                        }
-                        if (updateBtn.isWorking) {
-                            return Lang.t("Downloading") + " " + updateBtn.updProgress + "%"
-                        }
-                        return Lang.t("Check Update")
-                    }
+                    text: root.updateStatusLabel(true)
                     shown: updateArea.containsMouse
                 }
             }

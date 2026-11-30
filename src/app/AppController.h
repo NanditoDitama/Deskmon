@@ -160,6 +160,7 @@ public:
     Q_INVOKABLE void launchMaintenanceTool();
     Q_INVOKABLE void checkForUpdates();
     Q_INVOKABLE void checkForUpdatesSilent();
+    void startPeriodicUpdateCheck(int intervalMs = UpdateManager::kDefaultPeriodicCheckIntervalMs);
     Q_INVOKABLE void restartToApplyUpdate();
     Q_INVOKABLE void openUpdateReleasePage();
     Q_INVOKABLE void requestApplicationQuit();

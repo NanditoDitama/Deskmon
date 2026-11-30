@@ -17,6 +17,7 @@
 #include <QSaveFile>
 #include <QStandardPaths>
 #include <QSysInfo>
+#include <QTimer>
 #include <QVersionNumber>
 
 #ifndef DESKMON_UPDATE_MANIFEST_URL
@@ -79,8 +80,32 @@ UpdateManager::UpdateManager(ApiClient *apiClient,
     , m_apiClient(apiClient)
     , m_currentVersion(currentVersion)
     , m_releasePageUrl(defaultReleasePageUrl())
+    , m_periodicCheckTimer(new QTimer(this))
 {
+    connect(m_periodicCheckTimer, &QTimer::timeout, this, [this]() {
+        checkForUpdates(true);
+    });
     restoreStagedStateIfPending();
+}
+
+void UpdateManager::startPeriodicCheck(int intervalMs)
+{
+    if (!m_periodicCheckTimer || intervalMs <= 0) {
+        return;
+    }
+    m_periodicCheckTimer->start(intervalMs);
+}
+
+void UpdateManager::stopPeriodicCheck()
+{
+    if (m_periodicCheckTimer) {
+        m_periodicCheckTimer->stop();
+    }
+}
+
+bool UpdateManager::isPeriodicCheckActive() const
+{
+    return m_periodicCheckTimer && m_periodicCheckTimer->isActive();
 }
 
 UpdateManager::~UpdateManager()

@@ -265,6 +265,33 @@ private slots:
         QVERIFY(linuxRestart.contains(QStringLiteral("apply_update.log")));
     }
 
+    void testPeriodicCheckTriggersSilentUpdateCheck()
+    {
+        QCOMPARE(UpdateManager::kDefaultPeriodicCheckIntervalMs, 180000);
+
+        m_server->setHandler([](const RecordedHttpRequest &req) {
+            Q_UNUSED(req);
+            QJsonObject obj;
+            obj.insert(QStringLiteral("version"), QStringLiteral("2.0.0.0"));
+            obj.insert(QStringLiteral("releaseNotes"), QStringLiteral("Same version"));
+            return MockHttpResponse{200, "OK", QJsonDocument(obj).toJson(), "application/json", false};
+        });
+
+        ApiClient api;
+        UpdateManager mgr(&api, QStringLiteral("2.0.0.0"));
+        mgr.setUpdatesRootDir(m_updatesDir);
+        mgr.setManifestUrlOverride(m_server->baseUrl() + QStringLiteral("/version.json"));
+
+        QVERIFY(!mgr.isPeriodicCheckActive());
+        mgr.startPeriodicCheck(60);
+        QVERIFY(mgr.isPeriodicCheckActive());
+
+        QTRY_VERIFY_WITH_TIMEOUT(m_server->requests().size() >= 2, 2000);
+        mgr.stopPeriodicCheck();
+        QVERIFY(!mgr.isPeriodicCheckActive());
+        QTRY_COMPARE_WITH_TIMEOUT(mgr.updateState(), QStringLiteral("idle"), 2000);
+    }
+
 private:
     std::unique_ptr<QTemporaryDir> m_tempDir;
     QString m_updatesDir;

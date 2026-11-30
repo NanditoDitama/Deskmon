@@ -324,6 +324,7 @@ int main(int argc, char *argv[])
 
     if (qEnvironmentVariableIntValue("DESKMON_DISABLE_STARTUP_UPDATE_CHECK") != 1) {
         QTimer::singleShot(1200, &logger, &AppController::checkForUpdatesSilent);
+        logger.startPeriodicUpdateCheck();
     }
 
     QTimer timer;

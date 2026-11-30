@@ -42,6 +42,7 @@ qt_add_resources(test_qml_components "test_qml_images"
     PREFIX "/"
     BASE "${CMAKE_SOURCE_DIR}/resources/images"
     FILES
+        "${CMAKE_SOURCE_DIR}/resources/images/icon.ico"
         "${CMAKE_SOURCE_DIR}/resources/images/icon.png"
 )
 qt_add_resources(test_qml_components "test_qml_icons"
@@ -51,6 +52,11 @@ qt_add_resources(test_qml_components "test_qml_icons"
         "${CMAKE_SOURCE_DIR}/resources/icons/search.svg"
         "${CMAKE_SOURCE_DIR}/resources/icons/check.svg"
         "${CMAKE_SOURCE_DIR}/resources/icons/close.svg"
+        "${CMAKE_SOURCE_DIR}/resources/icons/settings.svg"
+        "${CMAKE_SOURCE_DIR}/resources/icons/refresh.svg"
+        "${CMAKE_SOURCE_DIR}/resources/icons/website.svg"
+        "${CMAKE_SOURCE_DIR}/resources/icons/light_mode.svg"
+        "${CMAKE_SOURCE_DIR}/resources/icons/dark_mode.svg"
 )
 target_link_libraries(test_qml_components PRIVATE
     DeskmonCore
