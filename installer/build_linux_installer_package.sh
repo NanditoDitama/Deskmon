@@ -65,13 +65,21 @@ echo "  Version: ${VERSION} | Arch: ${PKG_ARCH} (${DEB_ARCH})"
 echo "  Qt Dir:  ${QT_DIR:-system}"
 echo "================================================================"
 
+JOBS="$(nproc 2>/dev/null || getconf _NPROCESSORS_ONLN 2>/dev/null || echo 4)"
+if [[ "${JOBS}" -gt 4 ]]; then
+    JOBS=4
+fi
+
 CMAKE_ARGS=(-B "${BUILD_DIR}" -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF)
+if [[ ! -f "${BUILD_DIR}/CMakeCache.txt" ]] && command -v ninja >/dev/null 2>&1; then
+    CMAKE_ARGS=(-G Ninja "${CMAKE_ARGS[@]}")
+fi
 if [[ -n "${QT_DIR}" ]]; then
     CMAKE_ARGS+=("-DCMAKE_PREFIX_PATH=${QT_DIR}")
 fi
 
 cmake "${WORKSPACE_DIR}" "${CMAKE_ARGS[@]}"
-cmake --build "${BUILD_DIR}" --parallel
+cmake --build "${BUILD_DIR}" --parallel "${JOBS}"
 
 rm -rf "${STAGING_DIR}"
 mkdir -p "${STAGING_DIR}/lib" "${STAGING_DIR}/plugins" "${STAGING_DIR}/qml" "${DIST_DIR}"
