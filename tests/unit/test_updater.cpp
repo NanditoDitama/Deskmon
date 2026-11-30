@@ -27,31 +27,52 @@ QByteArray createTestZipBytes(const QTemporaryDir &workDir, const QString &inner
     f.write(content);
     f.close();
 
-    const QString zipOut = workDir.filePath(QStringLiteral("test_payload.zip"));
-    QFile::remove(zipOut);
+#if !defined(Q_OS_WIN) && !defined(Q_OS_MACOS)
+    const QString archiveExt = QStringLiteral("tar.gz");
+#else
+    const QString archiveExt = QStringLiteral("zip");
+#endif
+
+    const QString archiveOut = workDir.filePath(QStringLiteral("test_payload.") + archiveExt);
+    QFile::remove(archiveOut);
 
     QProcess proc;
 #ifdef Q_OS_WIN
-    proc.start(QStringLiteral("tar"), {QStringLiteral("-a"), QStringLiteral("-cf"), QDir::toNativeSeparators(zipOut), QStringLiteral("-C"), QDir::toNativeSeparators(srcRoot), innerRelPath});
+    proc.start(QStringLiteral("tar"), {QStringLiteral("-a"), QStringLiteral("-cf"), QDir::toNativeSeparators(archiveOut), QStringLiteral("-C"), QDir::toNativeSeparators(srcRoot), innerRelPath});
+#elif defined(Q_OS_MACOS)
+    proc.start(QStringLiteral("ditto"), {QStringLiteral("-c"), QStringLiteral("-k"), srcRoot, archiveOut});
 #else
-    proc.start(QStringLiteral("zip"), {QStringLiteral("-q"), QStringLiteral("-r"), zipOut, innerRelPath}, QIODevice::ReadWrite);
-    proc.setWorkingDirectory(srcRoot);
+    proc.start(QStringLiteral("tar"), {QStringLiteral("-czf"), archiveOut, QStringLiteral("-C"), srcRoot, innerRelPath});
 #endif
     if (!proc.waitForFinished(10000) || proc.exitCode() != 0) {
 #ifdef Q_OS_WIN
         QProcess ps;
         const QString cmd = QStringLiteral("Compress-Archive -Path '%1\\*' -DestinationPath '%2' -Force")
-            .arg(QDir::toNativeSeparators(srcRoot), QDir::toNativeSeparators(zipOut));
+            .arg(QDir::toNativeSeparators(srcRoot), QDir::toNativeSeparators(archiveOut));
         ps.start(QStringLiteral("powershell.exe"), {QStringLiteral("-NoProfile"), QStringLiteral("-NonInteractive"), QStringLiteral("-Command"), cmd});
         ps.waitForFinished(10000);
+#elif defined(Q_OS_MACOS)
+        QProcess zipFallback;
+        zipFallback.setWorkingDirectory(srcRoot);
+        zipFallback.start(QStringLiteral("zip"), {QStringLiteral("-q"), QStringLiteral("-r"), archiveOut, innerRelPath});
+        zipFallback.waitForFinished(10000);
 #endif
     }
 
-    QFile zf(zipOut);
+    QFile zf(archiveOut);
     if (!zf.open(QIODevice::ReadOnly)) {
         return {};
     }
     return zf.readAll();
+}
+
+QString testArchiveType()
+{
+#if !defined(Q_OS_WIN) && !defined(Q_OS_MACOS)
+    return QStringLiteral("tar.gz");
+#else
+    return QStringLiteral("zip");
+#endif
 }
 
 } // namespace
@@ -111,14 +132,16 @@ private slots:
 
         const QString sha256Hex = QString::fromLatin1(QCryptographicHash::hash(zipBytes, QCryptographicHash::Sha256).toHex());
         const QString platformKey = UpdateManager::candidatePlatformKeys().first();
-        const QString assetUrl = m_server->baseUrl() + QStringLiteral("/Deskmon-2.1.0.0.zip");
+        const QString archiveType = testArchiveType();
+        const QString assetPath = QStringLiteral("/Deskmon-2.1.0.0.") + archiveType;
+        const QString assetUrl = m_server->baseUrl() + assetPath;
 
-        m_server->setHandler([zipBytes, assetUrl, sha256Hex, platformKey](const RecordedHttpRequest &req) {
+        m_server->setHandler([zipBytes, assetPath, assetUrl, sha256Hex, platformKey, archiveType](const RecordedHttpRequest &req) {
             if (req.path == QStringLiteral("/version.json")) {
                 QJsonObject asset;
                 asset.insert(QStringLiteral("url"), assetUrl);
                 asset.insert(QStringLiteral("sha256"), sha256Hex);
-                asset.insert(QStringLiteral("type"), QStringLiteral("zip"));
+                asset.insert(QStringLiteral("type"), archiveType);
 
                 QJsonObject platforms;
                 platforms.insert(platformKey, asset);
@@ -129,8 +152,8 @@ private slots:
                 manifest.insert(QStringLiteral("platforms"), platforms);
                 return MockHttpResponse{200, "OK", QJsonDocument(manifest).toJson(), "application/json", false};
             }
-            if (req.path == QStringLiteral("/Deskmon-2.1.0.0.zip")) {
-                return MockHttpResponse{200, "OK", zipBytes, "application/zip", false};
+            if (req.path == assetPath) {
+                return MockHttpResponse{200, "OK", zipBytes, "application/octet-stream", false};
             }
             return MockHttpResponse{404, "Not Found", "missing", "text/plain", false};
         });
@@ -172,14 +195,15 @@ private slots:
         QVERIFY(!zipBytes.isEmpty());
 
         const QString platformKey = UpdateManager::candidatePlatformKeys().first();
-        const QString assetUrl = m_server->baseUrl() + QStringLiteral("/bad.zip");
+        const QString archiveType = testArchiveType();
+        const QString assetUrl = m_server->baseUrl() + QStringLiteral("/bad.") + archiveType;
 
-        m_server->setHandler([zipBytes, assetUrl, platformKey](const RecordedHttpRequest &req) {
+        m_server->setHandler([zipBytes, assetUrl, platformKey, archiveType](const RecordedHttpRequest &req) {
             if (req.path == QStringLiteral("/version.json")) {
                 QJsonObject asset;
                 asset.insert(QStringLiteral("url"), assetUrl);
                 asset.insert(QStringLiteral("sha256"), QStringLiteral("0000000000000000000000000000000000000000000000000000000000000000"));
-                asset.insert(QStringLiteral("type"), QStringLiteral("zip"));
+                asset.insert(QStringLiteral("type"), archiveType);
 
                 QJsonObject platforms;
                 platforms.insert(platformKey, asset);

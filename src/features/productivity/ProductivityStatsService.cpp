@@ -10,6 +10,7 @@
 #include <QJsonObject>
 #include <QJsonArray>
 #include <QMetaObject>
+#include <QEventLoop>
 #include <QPointer>
 #include <QThreadPool>
 #include <QDebug>
@@ -373,6 +374,16 @@ void ProductivityStatsService::sendDailyUsageReport(bool async)
         const QByteArray payloadBytes = buildDailyUsageReportPayload(m_workLogRepo->database(), userId, today, appTypes, domainTypes);
         if (payloadBytes.isEmpty()) return;
         QNetworkReply *reply = m_apiClient->post(m_apiClient->buildUrl("/productivity-app"), payloadBytes, true);
+        if (!async) {
+            QPointer<QNetworkReply> safeReply(reply);
+            QEventLoop loop;
+            QTimer::singleShot(3000, reply, &QNetworkReply::abort);
+            connect(reply, &QNetworkReply::finished, &loop, &QEventLoop::quit);
+            connect(reply, &QObject::destroyed, &loop, &QEventLoop::quit);
+            loop.exec();
+            if (safeReply) safeReply->deleteLater();
+            return;
+        }
         connect(reply, &QNetworkReply::finished, reply, &QNetworkReply::deleteLater);
         return;
     }

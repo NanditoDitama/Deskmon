@@ -37,6 +37,7 @@ private slots:
         m_server = std::make_unique<MockHttpServer>();
         QVERIFY(m_server->start());
         qputenv("DESKMON_API_BASE_URL", m_server->baseUrl().toUtf8());
+        qputenv("DESKMON_UPDATE_URL", (m_server->baseUrl() + "/version.json").toUtf8());
     }
 
     void cleanup()

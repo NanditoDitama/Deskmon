@@ -591,8 +591,8 @@ void UpdateManager::startExtractProcess(const QString &archivePath,
         program = QStringLiteral("ditto");
         args << QStringLiteral("-xk") << archivePath << stagedVersionDir;
 #else
-        program = QStringLiteral("tar");
-        args << QStringLiteral("-xf") << archivePath << QStringLiteral("-C") << stagedVersionDir;
+        program = QStringLiteral("unzip");
+        args << QStringLiteral("-o") << QStringLiteral("-q") << archivePath << QStringLiteral("-d") << stagedVersionDir;
 #endif
     } else {
         program = QStringLiteral("tar");

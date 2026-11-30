@@ -53,7 +53,7 @@ public:
     void stopPingTimer();
     void startRefreshTimer();
     void stopRefreshTimer();
-    void sendPausePlayDataToAPI(int taskId, const QString& startTime, const QString& endTime, const QString& status);
+    void sendPausePlayDataToAPI(int taskId, const QString& startTime, const QString& endTime, const QString& status, bool synchronous = false);
 
 signals:
     void taskListChanged();

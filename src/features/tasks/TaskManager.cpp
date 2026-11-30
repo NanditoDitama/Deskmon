@@ -3,6 +3,7 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QJsonArray>
+#include <QEventLoop>
 #include <QPointer>
 #include <QSettings>
 #include <QSet>
@@ -461,7 +462,7 @@ void TaskManager::stopActiveTaskForLogout()
     if (!m_isTaskPaused) {
         QString nowIso = QDateTime::currentDateTime().toString(Qt::ISODateWithMs);
         m_taskRepo->logPauseEvent(m_activeTaskId, nowIso);
-        sendPausePlayDataToAPI(m_activeTaskId, m_lastPlayStartTime.toString(Qt::ISODateWithMs), nowIso, QStringLiteral("pause"));
+        sendPausePlayDataToAPI(m_activeTaskId, m_lastPlayStartTime.toString(Qt::ISODateWithMs), nowIso, QStringLiteral("pause"), true);
     }
 
     int maxTime = 0;
@@ -869,7 +870,7 @@ void TaskManager::sendPing(int taskId)
     });
 }
 
-void TaskManager::sendPausePlayDataToAPI(int taskId, const QString& startTime, const QString& endTime, const QString& status)
+void TaskManager::sendPausePlayDataToAPI(int taskId, const QString& startTime, const QString& endTime, const QString& status, bool synchronous)
 {
     Q_UNUSED(startTime);
     Q_UNUSED(endTime);
@@ -880,10 +881,10 @@ void TaskManager::sendPausePlayDataToAPI(int taskId, const QString& startTime, c
     payload["status"] = "stop";
 
     QByteArray data = QJsonDocument(payload).toJson();
-    QNetworkReply* reply = m_apiClient->put(m_apiClient->buildUrl(QString("/end-implementation/%1").arg(taskId)), data, true);
-    QTimer::singleShot(30000, reply, &QNetworkReply::abort);
+    QNetworkReply *reply = m_apiClient->put(m_apiClient->buildUrl(QString("/end-implementation/%1").arg(taskId)), data, true);
+    QTimer::singleShot(synchronous ? 3000 : 30000, reply, &QNetworkReply::abort);
 
-    connect(reply, &QNetworkReply::finished, this, [this, reply]() {
+    connect(reply, &QNetworkReply::finished, this, [this, reply, synchronous]() {
         QByteArray responseData = reply->readAll();
         QJsonDocument jsonDoc = QJsonDocument::fromJson(responseData);
         QJsonObject jsonObj = jsonDoc.object();
@@ -892,7 +893,7 @@ void TaskManager::sendPausePlayDataToAPI(int taskId, const QString& startTime, c
             if (reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt() == 401 ||
                 reply->errorString().contains("Host requires authentication", Qt::CaseInsensitive)) {
                 m_authManager->showAuthTokenErrorMessage();
-            } else {
+            } else if (!synchronous) {
                 emit showPingErrorDialog("Koneksi gagal: " + reply->errorString());
             }
         } else {
@@ -901,7 +902,7 @@ void TaskManager::sendPausePlayDataToAPI(int taskId, const QString& startTime, c
                 QString errMsg = jsonObj.value("message").toString("Terjadi kesalahan.");
                 if (errMsg.contains("Host requires authentication", Qt::CaseInsensitive)) {
                     m_authManager->showAuthTokenErrorMessage();
-                } else {
+                } else if (!synchronous) {
                     emit showPingErrorDialog(errMsg);
                 }
             } else {
@@ -910,6 +911,13 @@ void TaskManager::sendPausePlayDataToAPI(int taskId, const QString& startTime, c
         }
         reply->deleteLater();
     });
+
+    if (synchronous) {
+        QEventLoop loop;
+        connect(reply, &QNetworkReply::finished, &loop, &QEventLoop::quit);
+        connect(reply, &QObject::destroyed, &loop, &QEventLoop::quit);
+        loop.exec();
+    }
 }
 
 void TaskManager::taskDetailsDialogClosed(const QString &action)
