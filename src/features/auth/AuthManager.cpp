@@ -297,8 +297,8 @@ QString AuthManager::authenticate(const QString &loginInput, const QString &pass
     QJsonDocument doc(jsonPayload);
     QByteArray data = doc.toJson();
 
-    qDebug() << "Sending login request for" << loginType << ":" << jsonPayload["email"].toString()
-             << "with" << gatewayMacs.size() << "gateway MAC(s)";
+    qInfo() << "Sending login request for" << loginType << ":" << jsonPayload["email"].toString()
+            << "with" << gatewayMacs.size() << "gateway MAC(s):" << gatewayMacs;
 
     QNetworkReply *reply = m_apiClient->post(m_apiClient->buildUrl("/login"), data, false);
     QEventLoop loop;
@@ -322,8 +322,11 @@ QString AuthManager::authenticate(const QString &loginInput, const QString &pass
     }
 
     QJsonObject jsonObj = jsonResponse.object();
-    qDebug() << "API login response received. success:" << jsonObj.value("success").toBool()
-             << "message:" << jsonObj.value("message").toString();
+    qInfo() << "API login response received. success:" << jsonObj.value("success").toBool()
+            << "message:" << jsonObj.value("message").toString()
+            << "verification_method:" << jsonObj.value("verification_method").toString()
+            << "reason:" << jsonObj.value("reason").toString()
+            << "your_ip:" << jsonObj.value("your_ip").toString();
 
     if (jsonObj.contains("success") && jsonObj["success"].toBool()) {
         qDebug() << "API login successful. Storing user data...";

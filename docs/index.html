@@ -1,0 +1,2100 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Deskmon — Referensi Teknis &amp; Komponen UI</title>
+  <style>
+    :root {
+      --bg: #ffffff;
+      --bg-subtle: #f8f9fa;
+      --bg-code: #f6f8fa;
+      --border: #dee2e6;
+      --border-soft: #e9ecef;
+      --text: #212529;
+      --text-secondary: #495057;
+      --text-muted: #6c757d;
+      --accent: #047857;
+      --accent-hover: #065f46;
+      --accent-soft: #ecfdf5;
+      --link: #047857;
+      --code-text: #0f5132;
+      --badge-bg: #eef2f6;
+      --badge-text: #334155;
+      --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
+      --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.08);
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+
+    html[data-theme="dark"] {
+      --bg: #15181c;
+      --bg-subtle: #1b1f24;
+      --bg-code: #1f242b;
+      --border: #2d333b;
+      --border-soft: #252a31;
+      --text: #e6edf3;
+      --text-secondary: #b1bac4;
+      --text-muted: #8b949e;
+      --accent: #00c493;
+      --accent-hover: #00e0a8;
+      --accent-soft: rgba(0, 196, 147, 0.12);
+      --link: #2dd4bf;
+      --code-text: #7ee787;
+      --badge-bg: #262c34;
+      --badge-text: #c9d1d9;
+      --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.25);
+      --shadow-md: 0 10px 28px rgba(0, 0, 0, 0.45);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: var(--font-sans);
+      font-size: 15px;
+      line-height: 1.6;
+      color: var(--text);
+      background: var(--bg);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a {
+      color: var(--link);
+      text-decoration: none;
+    }
+    a:hover {
+      text-decoration: underline;
+    }
+
+    code {
+      font-family: var(--font-mono);
+      font-size: 0.875em;
+      background: var(--bg-code);
+      color: var(--code-text);
+      padding: 0.15em 0.4em;
+      border-radius: 4px;
+      border: 1px solid var(--border-soft);
+    }
+
+    pre {
+      margin: 0;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      line-height: 1.55;
+      overflow-x: auto;
+    }
+
+    /* Top Header */
+    .navbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      height: 56px;
+      background: var(--bg);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      padding: 0 20px;
+      gap: 20px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 16px;
+      color: var(--text);
+      cursor: pointer;
+      white-space: nowrap;
+      border: 0;
+      background: none;
+      padding: 0;
+    }
+
+    .brand-mark {
+      width: 26px;
+      height: 26px;
+      border-radius: 6px;
+      background: var(--accent);
+      color: #ffffff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 14px;
+    }
+
+    .version-text {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+    }
+
+    .top-nav {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .top-nav button {
+      background: none;
+      border: 0;
+      padding: 6px 10px;
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      border-radius: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .top-nav button:hover {
+      color: var(--text);
+      background: var(--bg-subtle);
+    }
+
+    .top-nav button.active {
+      color: var(--accent);
+      background: var(--accent-soft);
+      font-weight: 600;
+    }
+
+    .search-wrap {
+      position: relative;
+      flex: 1;
+      max-width: 400px;
+      margin-left: auto;
+    }
+
+    .search-input {
+      width: 100%;
+      height: 34px;
+      padding: 0 54px 0 32px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--bg-subtle);
+      color: var(--text);
+      font-size: 13.5px;
+      outline: none;
+    }
+
+    .search-input:focus {
+      background: var(--bg);
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+
+    .search-icon {
+      position: absolute;
+      left: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--text-muted);
+      pointer-events: none;
+      font-size: 13px;
+    }
+
+    .kbd-hint {
+      position: absolute;
+      right: 8px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+      padding: 1px 5px;
+      border-radius: 4px;
+      background: var(--bg);
+      pointer-events: none;
+    }
+
+    .search-results {
+      position: absolute;
+      top: 40px;
+      left: 0;
+      right: 0;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      box-shadow: var(--shadow-md);
+      max-height: 380px;
+      overflow-y: auto;
+      display: none;
+      z-index: 60;
+    }
+
+    .search-results.open { display: block; }
+
+    .search-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 12px;
+      border-bottom: 1px solid var(--border-soft);
+      cursor: pointer;
+      gap: 12px;
+    }
+
+    .search-item:last-child { border-bottom: 0; }
+    .search-item:hover, .search-item.selected { background: var(--bg-subtle); }
+
+    .search-item-title {
+      font-weight: 600;
+      font-size: 13.5px;
+      color: var(--text);
+    }
+
+    .search-item-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 1px;
+    }
+
+    .search-item-kind {
+      font-size: 11px;
+      font-family: var(--font-mono);
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    .btn-ghost {
+      height: 34px;
+      padding: 0 12px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--bg);
+      color: var(--text-secondary);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .btn-ghost:hover {
+      background: var(--bg-subtle);
+      color: var(--text);
+    }
+
+    .menu-toggle {
+      display: none;
+      height: 34px;
+      padding: 0 10px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--bg);
+      color: var(--text);
+      cursor: pointer;
+    }
+
+    /* Main Layout */
+    .docs-shell {
+      display: grid;
+      grid-template-columns: 264px minmax(0, 1fr) 210px;
+      max-width: 1460px;
+      margin: 0 auto;
+      min-height: calc(100vh - 56px);
+    }
+
+    /* Left Sidebar */
+    .sidebar {
+      border-right: 1px solid var(--border);
+      padding: 18px 14px 36px;
+      position: sticky;
+      top: 56px;
+      height: calc(100vh - 56px);
+      overflow-y: auto;
+      background: var(--bg);
+    }
+
+    .nav-group {
+      margin-bottom: 14px;
+    }
+
+    .nav-group-btn {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 5px 8px;
+      border: 0;
+      background: none;
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+    }
+
+    .nav-group-btn:hover { color: var(--accent); }
+
+    .nav-links {
+      list-style: none;
+      margin: 4px 0 0;
+      padding: 0;
+    }
+
+    .nav-links.collapsed { display: none; }
+
+    .nav-link {
+      display: block;
+      width: 100%;
+      text-align: left;
+      padding: 5px 10px 5px 12px;
+      border: 0;
+      border-left: 2px solid transparent;
+      background: none;
+      color: var(--text-secondary);
+      font-size: 13.5px;
+      cursor: pointer;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .nav-link:hover {
+      color: var(--text);
+      border-left-color: var(--border);
+    }
+
+    .nav-link.active {
+      color: var(--accent);
+      border-left-color: var(--accent);
+      font-weight: 600;
+      background: var(--accent-soft);
+      border-radius: 0 4px 4px 0;
+    }
+
+    /* Main Content */
+    .content {
+      padding: 28px 44px 72px;
+      min-width: 0;
+      max-width: 920px;
+    }
+
+    .breadcrumb {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .breadcrumb button {
+      border: 0;
+      background: none;
+      padding: 0;
+      color: var(--link);
+      cursor: pointer;
+      font-size: 13px;
+    }
+
+    .breadcrumb button:hover { text-decoration: underline; }
+
+    h1.doc-title {
+      margin: 0 0 10px;
+      font-size: 30px;
+      line-height: 1.25;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .doc-lead {
+      font-size: 16px;
+      color: var(--text-secondary);
+      margin: 0 0 20px;
+      line-height: 1.6;
+    }
+
+    h2.sec-title {
+      margin: 34px 0 12px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid var(--border);
+      font-size: 20px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+    }
+
+    h3.sub-title {
+      margin: 22px 0 10px;
+      font-size: 15.5px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    p.prose {
+      margin: 0 0 14px;
+      color: var(--text-secondary);
+    }
+
+    /* Qt-style Reference Metadata Table */
+    .meta-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 16px 0 24px;
+      font-size: 13.5px;
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .meta-table th, .meta-table td {
+      padding: 8px 12px;
+      border-bottom: 1px solid var(--border-soft);
+      text-align: left;
+      vertical-align: top;
+    }
+
+    .meta-table tr:last-child th,
+    .meta-table tr:last-child td {
+      border-bottom: 0;
+    }
+
+    .meta-table th {
+      width: 160px;
+      font-weight: 600;
+      color: var(--text-muted);
+      background: var(--bg-subtle);
+    }
+
+    /* Scannable API & Index Tables */
+    .api-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 10px 0 22px;
+      font-size: 13.5px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+    }
+
+    .api-table th {
+      background: var(--bg-subtle);
+      color: var(--text-secondary);
+      font-weight: 600;
+      font-size: 12.5px;
+      text-align: left;
+      padding: 9px 12px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .api-table td {
+      padding: 9px 12px;
+      border-bottom: 1px solid var(--border-soft);
+      vertical-align: top;
+    }
+
+    .api-table tr:last-child td { border-bottom: 0; }
+
+    .api-table tr:hover td {
+      background: var(--bg-subtle);
+    }
+
+    .mono-sig {
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      color: var(--text);
+      word-break: break-word;
+    }
+
+    .sig-ret { color: var(--text-muted); }
+    .sig-name { font-weight: 600; color: var(--accent); }
+
+    .tag-inline {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      padding: 1px 6px;
+      border-radius: 4px;
+      background: var(--badge-bg);
+      color: var(--badge-text);
+      margin-right: 4px;
+      vertical-align: middle;
+    }
+
+    .tag-http-get { background: #dbeafe; color: #1d4ed8; }
+    .tag-http-post { background: #dcfce7; color: #15803d; }
+    .tag-http-put { background: #fef3c7; color: #b45309; }
+    html[data-theme="dark"] .tag-http-get { background: rgba(59, 130, 246, 0.2); color: #93c5fd; }
+    html[data-theme="dark"] .tag-http-post { background: rgba(16, 185, 129, 0.2); color: #6ee7b7; }
+    html[data-theme="dark"] .tag-http-put { background: rgba(245, 158, 11, 0.2); color: #fcd34d; }
+
+    .link-chip {
+      display: inline-block;
+      border: 1px solid var(--border);
+      background: var(--bg-subtle);
+      color: var(--link);
+      padding: 2px 9px;
+      border-radius: 4px;
+      font-size: 12.5px;
+      font-family: var(--font-mono);
+      cursor: pointer;
+      margin: 2px 6px 2px 0;
+    }
+
+    .link-chip:hover {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      text-decoration: none;
+    }
+
+    /* Filter row inside long API pages */
+    .member-filter-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin: 16px 0 8px;
+    }
+
+    .member-filter-input {
+      width: 280px;
+      max-width: 100%;
+      height: 32px;
+      padding: 0 10px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 13px;
+      outline: none;
+    }
+
+    .member-filter-input:focus {
+      border-color: var(--accent);
+    }
+
+    /* Bootstrap-style Live Example / Preview Block */
+    .example-box {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      margin: 16px 0 24px;
+      overflow: hidden;
+    }
+
+    .example-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 14px;
+      background: var(--bg-subtle);
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+
+    .example-label {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .example-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .seg-btn {
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text-secondary);
+      font-size: 12px;
+      padding: 3px 9px;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+
+    .seg-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+      font-weight: 600;
+    }
+
+    /* Simulated Deskmon Theme surface inside Preview */
+    .preview-stage {
+      padding: 26px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 14px;
+      transition: background 0.15s ease;
+    }
+
+    .preview-stage.dk-light {
+      --dk-bg: #E8EDF3;
+      --dk-card: #FFFFFF;
+      --dk-header: #F8FAFC;
+      --dk-surface: #FFFFFF;
+      --dk-text: #0F172A;
+      --dk-light-text: #475569;
+      --dk-muted: #64748B;
+      --dk-divider: #E2E8F0;
+      --dk-border: #CBD5E1;
+      --dk-primary: #047857;
+      --dk-primary-hover: #065F46;
+      --dk-danger: #DC2626;
+      --dk-success: #059669;
+      --dk-warning: #B45309;
+      --dk-info: #2563EB;
+      --dk-neutral: #64748B;
+      background: #E8EDF3;
+      color: #0F172A;
+    }
+
+    .preview-stage.dk-dark {
+      --dk-bg: #121212;
+      --dk-card: #1E1E1E;
+      --dk-header: #252525;
+      --dk-surface: #2A2A2A;
+      --dk-text: #FFFFFF;
+      --dk-light-text: #B0B0B0;
+      --dk-muted: #808080;
+      --dk-divider: #333333;
+      --dk-border: #404040;
+      --dk-primary: #00e0a8;
+      --dk-primary-hover: #00c493;
+      --dk-danger: #EF4444;
+      --dk-success: #10B981;
+      --dk-warning: #F59E0B;
+      --dk-info: #3B82F6;
+      --dk-neutral: #bdbdbd;
+      background: #121212;
+      color: #FFFFFF;
+    }
+
+    .code-footer {
+      position: relative;
+      background: var(--bg-code);
+      border-top: 1px solid var(--border);
+      padding: 12px 16px;
+    }
+
+    .copy-btn {
+      position: absolute;
+      top: 8px;
+      right: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text-secondary);
+      font-size: 11.5px;
+      padding: 3px 8px;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+
+    .copy-btn:hover { color: var(--text); }
+
+    /* Diagrams */
+    .diagram-box {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--bg);
+      margin: 14px 0 26px;
+      overflow: hidden;
+    }
+
+    .diagram-tabs {
+      display: flex;
+      gap: 4px;
+      padding: 8px 12px;
+      background: var(--bg-subtle);
+      border-bottom: 1px solid var(--border);
+      overflow-x: auto;
+    }
+
+    .diagram-tab {
+      border: 1px solid transparent;
+      background: none;
+      color: var(--text-secondary);
+      font-size: 13px;
+      font-weight: 500;
+      padding: 5px 11px;
+      border-radius: 5px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .diagram-tab:hover {
+      color: var(--text);
+      background: var(--bg);
+    }
+
+    .diagram-tab.active {
+      background: var(--bg);
+      border-color: var(--border);
+      color: var(--accent);
+      font-weight: 600;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .diagram-canvas {
+      padding: 16px;
+      overflow-x: auto;
+    }
+
+    .diagram-caption {
+      padding: 8px 14px;
+      border-top: 1px solid var(--border-soft);
+      background: var(--bg-subtle);
+      font-size: 12.5px;
+      color: var(--text-muted);
+    }
+
+    svg.flow-svg {
+      display: block;
+      width: 100%;
+      min-width: 680px;
+      height: auto;
+      font-family: var(--font-sans);
+    }
+
+    .svg-node {
+      cursor: pointer;
+    }
+
+    .svg-node rect {
+      fill: var(--bg);
+      stroke: var(--border);
+      stroke-width: 1.5;
+      rx: 6;
+      transition: stroke 0.12s, fill 0.12s;
+    }
+
+    .svg-node.core rect {
+      fill: var(--accent-soft);
+      stroke: var(--accent);
+    }
+
+    .svg-node:hover rect {
+      stroke: var(--accent);
+      stroke-width: 2;
+    }
+
+    .svg-node text.n-title {
+      font-size: 12.5px;
+      font-weight: 700;
+      fill: var(--text);
+      font-family: var(--font-mono);
+    }
+
+    .svg-node text.n-sub {
+      font-size: 11px;
+      fill: var(--text-muted);
+    }
+
+    .svg-edge {
+      stroke: var(--text-muted);
+      stroke-width: 1.4;
+      fill: none;
+    }
+
+    .svg-edge-label {
+      font-size: 10.5px;
+      fill: var(--text-muted);
+      font-family: var(--font-mono);
+    }
+
+    .svg-group-box {
+      fill: var(--bg-subtle);
+      stroke: var(--border);
+      stroke-dasharray: 4 3;
+      rx: 8;
+    }
+
+    .svg-group-title {
+      font-size: 11px;
+      font-weight: 700;
+      fill: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    /* Preview Widget Styles (faithful to Deskmon QML components) */
+    .dk-btn {
+      height: 32px;
+      padding: 0 14px;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 600;
+      border: 0;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: filter 0.15s;
+      font-family: "Segoe UI", var(--font-sans);
+    }
+    .dk-btn:hover { filter: brightness(1.08); }
+    .dk-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .dk-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 9px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 600;
+      border: 1px solid;
+    }
+
+    .dk-field {
+      width: 240px;
+      height: 34px;
+      border-radius: 6px;
+      background: var(--dk-surface);
+      border: 1px solid var(--dk-border);
+      color: var(--dk-text);
+      padding: 0 12px;
+      font-size: 13.5px;
+      outline: none;
+    }
+    .dk-field:focus {
+      border: 2px solid var(--dk-primary);
+      padding: 0 11px;
+    }
+
+    .dk-dialog {
+      width: 410px;
+      max-width: 100%;
+      background: var(--dk-card);
+      border: 1px solid var(--dk-border);
+      border-radius: 16px;
+      padding: 20px;
+      color: var(--dk-text);
+      box-shadow: 0 14px 30px rgba(0, 0, 0, 0.2);
+    }
+
+    .dk-toast {
+      width: 360px;
+      max-width: 100%;
+      background: var(--dk-card);
+      border-radius: 10px;
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      border: 1.5px solid var(--dk-divider);
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.14);
+    }
+
+    .dk-headerbar {
+      width: 100%;
+      height: 52px;
+      background: var(--dk-card);
+      border: 1px solid var(--dk-divider);
+      border-radius: 0 0 10px 10px;
+      padding: 0 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    /* Right On-This-Page TOC */
+    .toc {
+      padding: 28px 18px;
+      position: sticky;
+      top: 56px;
+      height: calc(100vh - 56px);
+      overflow-y: auto;
+      font-size: 13px;
+    }
+
+    .toc-title {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+      margin-bottom: 10px;
+    }
+
+    .toc-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      border-left: 1px solid var(--border);
+    }
+
+    .toc-list a {
+      display: block;
+      padding: 4px 0 4px 12px;
+      color: var(--text-muted);
+      font-size: 12.5px;
+    }
+
+    .toc-list a:hover {
+      color: var(--accent);
+      text-decoration: none;
+    }
+
+    @media (max-width: 1120px) {
+      .docs-shell { grid-template-columns: 248px minmax(0, 1fr); }
+      .toc { display: none; }
+      .content { padding: 24px 28px 60px; }
+    }
+
+    @media (max-width: 820px) {
+      .menu-toggle { display: inline-flex; align-items: center; }
+      .top-nav { display: none; }
+      .docs-shell { grid-template-columns: minmax(0, 1fr); }
+      .sidebar {
+        display: none;
+        position: fixed;
+        top: 56px;
+        left: 0;
+        width: 270px;
+        z-index: 50;
+        box-shadow: var(--shadow-md);
+      }
+      .sidebar.open { display: block; }
+      .content { padding: 20px 18px 48px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="navbar">
+    <button class="menu-toggle" id="menuToggle" type="button" aria-label="Buka navigasi">Menu</button>
+    <button class="brand" id="brandHome" type="button">
+      <span class="brand-mark">D</span>
+      <span>Deskmon Docs</span>
+      <span class="version-text" id="appVersion">v2.0</span>
+    </button>
+
+    <nav class="top-nav" aria-label="Navigasi utama">
+      <button type="button" id="navOverview" class="active">Overview</button>
+      <button type="button" id="navDiagrams">Diagram Alur</button>
+      <button type="button" id="navPreviews">Preview UI</button>
+    </nav>
+
+    <div class="search-wrap">
+      <span class="search-icon">&#128269;</span>
+      <input id="searchInput" class="search-input" type="search" placeholder="Cari class, komponen QML, fungsi, tabel, endpoint..." autocomplete="off" />
+      <span class="kbd-hint">Ctrl+K</span>
+      <div id="searchResults" class="search-results"></div>
+    </div>
+
+    <button id="themeToggle" class="btn-ghost" type="button">Dark</button>
+  </header>
+
+  <div class="docs-shell">
+    <aside id="sidebar" class="sidebar" aria-label="Daftar modul"></aside>
+    <main id="content" class="content"></main>
+    <aside id="toc" class="toc" aria-label="Di halaman ini"></aside>
+  </div>
+
+  <script src="docs-data.js"></script>
+  <script>
+    (function () {
+      const DOCS = window.DESKMON_DOCS || { version: "2.0.1.1", generatedAt: "", categories: [], items: [] };
+      const byId = Object.fromEntries(DOCS.items.map(it => [it.id, it]));
+
+      const PREVIEWABLE_IDS = new Set([
+        "CustomButton",
+        "CustomTextField",
+        "StatusBadge",
+        "WorkTimerCard",
+        "ToastNotification",
+        "CloseConfirmDialog",
+        "UpdateDialog",
+        "HeaderLayout",
+        "WindowControls",
+        "CustomCard"
+      ]);
+
+      const state = {
+        view: "overview", // "overview" | "diagrams" | "previews" | "object"
+        selectedId: null,
+        activeDiagram: "arch",
+        previewTheme: "light", // "light" | "dark"
+        previewOpts: {
+          badgeStatus: "On-Progress",
+          toastType: "success",
+          closeOs: "windows",
+          updateState: "ready",
+          workHours: 6.5,
+          headerState: "ready"
+        },
+        memberQuery: "",
+        collapsedGroups: new Set(),
+        searchSel: 0
+      };
+
+      const el = {
+        appVersion: document.getElementById("appVersion"),
+        sidebar: document.getElementById("sidebar"),
+        content: document.getElementById("content"),
+        toc: document.getElementById("toc"),
+        searchInput: document.getElementById("searchInput"),
+        searchResults: document.getElementById("searchResults"),
+        themeToggle: document.getElementById("themeToggle"),
+        menuToggle: document.getElementById("menuToggle"),
+        brandHome: document.getElementById("brandHome"),
+        navOverview: document.getElementById("navOverview"),
+        navDiagrams: document.getElementById("navDiagrams"),
+        navPreviews: document.getElementById("navPreviews")
+      };
+
+      el.appVersion.textContent = "v" + DOCS.version;
+
+      function esc(str) {
+        return String(str || "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function mdInline(str) {
+        return esc(str)
+          .replace(/`([^`]+)`/g, "<code>$1</code>")
+          .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+          .replace(/\*([^*]+)\*/g, "<em>$1</em>");
+      }
+
+      function describeMember(kind, item, m) {
+        if (item.id === "SQLiteSchema") {
+          return "Skema kolom tabel SQLite <code>" + esc(m.name) + "</code> pada <code>deskmon.db</code>.";
+        }
+        if (item.id === "BackendRestApi") {
+          return "Dipanggil oleh <code>" + esc(m.returnType || m.type) + "</code>.";
+        }
+        if (kind === "prop") {
+          const base = "Properti bertipe <code>" + esc(m.type) + "</code>";
+          const notify = m.notify ? " (sinyal perubahan: <code>" + esc(m.notify) + "</code>)" : "";
+          const def = m.default ? " dengan nilai awal <code>" + esc(m.default) + "</code>" : "";
+          return base + def + notify + ".";
+        }
+        if (kind === "signal") {
+          return m.params
+            ? "Dipancarkan saat event terjadi dengan parameter <code>" + esc(m.params) + "</code>."
+            : "Sinyal notifikasi event tanpa parameter.";
+        }
+        const paramsInfo = m.params ? " Menerima parameter <code>" + esc(m.params) + "</code>." : "";
+        if (m.invokable && item.kind === "C++ Class") {
+          return "Dapat dipanggil langsung dari QML melalui <code>logger." + esc(m.name) + "(...)</code>." + paramsInfo;
+        }
+        if (m.slot) {
+          return "Qt slot publik yang merespons sinyal internal/eksternal." + paramsInfo;
+        }
+        return "Mengembalikan <code>" + esc(m.returnType || "void") + "</code>." + paramsInfo;
+      }
+
+      function setPageTheme(theme) {
+        document.documentElement.setAttribute("data-theme", theme);
+        localStorage.setItem("deskmon_docs_theme", theme);
+        el.themeToggle.textContent = theme === "dark" ? "Light" : "Dark";
+      }
+
+      setPageTheme(localStorage.getItem("deskmon_docs_theme") || "light");
+      el.themeToggle.addEventListener("click", () => {
+        const cur = document.documentElement.getAttribute("data-theme");
+        setPageTheme(cur === "dark" ? "light" : "dark");
+      });
+
+      el.menuToggle.addEventListener("click", () => {
+        el.sidebar.classList.toggle("open");
+      });
+
+      function updateNavButtons() {
+        el.navOverview.classList.toggle("active", state.view === "overview");
+        el.navDiagrams.classList.toggle("active", state.view === "diagrams");
+        el.navPreviews.classList.toggle("active", state.view === "previews");
+      }
+
+      function navigate(nextView, id) {
+        state.view = nextView;
+        state.selectedId = id || null;
+        state.memberQuery = "";
+        el.sidebar.classList.remove("open");
+        updateNavButtons();
+
+        if (nextView === "object" && id && byId[id]) {
+          location.hash = "#" + encodeURIComponent(id);
+        } else if (nextView === "diagrams") {
+          location.hash = "#diagrams";
+        } else if (nextView === "previews") {
+          location.hash = "#previews";
+        } else {
+          history.replaceState(null, "", location.pathname + location.search);
+        }
+
+        renderSidebar();
+        renderMain();
+        window.scrollTo({ top: 0, behavior: "instant" });
+      }
+
+      window.navigateToObj = (id) => navigate("object", id);
+
+      el.brandHome.addEventListener("click", () => navigate("overview"));
+      el.navOverview.addEventListener("click", () => navigate("overview"));
+      el.navDiagrams.addEventListener("click", () => navigate("diagrams"));
+      el.navPreviews.addEventListener("click", () => navigate("previews"));
+
+      function renderSidebar() {
+        let html = "";
+        for (const cat of DOCS.categories) {
+          const items = DOCS.items.filter(it => it.category === cat.id);
+          if (!items.length) continue;
+          const isCollapsed = state.collapsedGroups.has(cat.id);
+          html += `
+            <div class="nav-group">
+              <button class="nav-group-btn" type="button" data-cat="${esc(cat.id)}">
+                <span>${esc(cat.title)}</span>
+                <span>${isCollapsed ? "+" : "&#8722;"}</span>
+              </button>
+              <ul class="nav-links ${isCollapsed ? "collapsed" : ""}">
+                ${items.map(it => `
+                  <li>
+                    <button type="button" class="nav-link ${state.view === "object" && state.selectedId === it.id ? "active" : ""}" data-id="${esc(it.id)}" title="${esc(it.name)}">
+                      ${esc(it.name)}
+                    </button>
+                  </li>
+                `).join("")}
+              </ul>
+            </div>
+          `;
+        }
+        el.sidebar.innerHTML = html;
+
+        el.sidebar.querySelectorAll(".nav-group-btn").forEach(btn => {
+          btn.addEventListener("click", () => {
+            const cid = btn.getAttribute("data-cat");
+            if (state.collapsedGroups.has(cid)) state.collapsedGroups.delete(cid);
+            else state.collapsedGroups.add(cid);
+            renderSidebar();
+          });
+        });
+
+        el.sidebar.querySelectorAll(".nav-link").forEach(btn => {
+          btn.addEventListener("click", () => navigate("object", btn.getAttribute("data-id")));
+        });
+      }
+
+      function renderDiagramSvg(tab) {
+        if (tab === "arch") {
+          return `
+            <svg class="flow-svg" viewBox="0 0 820 340" aria-label="Diagram Arsitektur Sistem Deskmon">
+              <defs>
+                <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="currentColor"></path>
+                </marker>
+              </defs>
+
+              <rect class="svg-group-box" x="12" y="14" width="188" height="312"></rect>
+              <text class="svg-group-title" x="24" y="34">1. Lapisan UI (QML)</text>
+
+              <g class="svg-node" data-jump="Main"><rect x="26" y="48" width="160" height="46"></rect><text class="n-title" x="38" y="69">Main.qml</text><text class="n-sub" x="38" y="84">Root Window &amp; Dialogs</text></g>
+              <g class="svg-node" data-jump="LoginPage"><rect x="26" y="106" width="160" height="46"></rect><text class="n-title" x="38" y="127">LoginPage</text><text class="n-sub" x="38" y="142">Autentikasi Masuk</text></g>
+              <g class="svg-node" data-jump="DashboardPage"><rect x="26" y="164" width="160" height="46"></rect><text class="n-title" x="38" y="185">DashboardPage</text><text class="n-sub" x="38" y="200">Header + Body Panels</text></g>
+              <g class="svg-node" data-jump="Theme"><rect x="26" y="222" width="160" height="44"></rect><text class="n-title" x="38" y="242">Theme / Lang</text><text class="n-sub" x="38" y="257">QML Singletons</text></g>
+              <g class="svg-node" data-jump="CustomButton"><rect x="26" y="276" width="160" height="38"></rect><text class="n-title" x="38" y="299">Komponen UI</text></g>
+
+              <path class="svg-edge" marker-end="url(#arr)" d="M 200 130 L 252 155"></path>
+              <text class="svg-edge-label" x="205" y="125">logger.*</text>
+
+              <rect class="svg-group-box" x="244" y="14" width="322" height="312"></rect>
+              <text class="svg-group-title" x="256" y="34">2. Orkestrator &amp; Fitur C++</text>
+
+              <g class="svg-node core" data-jump="AppController"><rect x="258" y="136" width="136" height="58"></rect><text class="n-title" x="270" y="160">AppController</text><text class="n-sub" x="270" y="177">Facade Global (logger)</text></g>
+
+              <g class="svg-node" data-jump="AuthManager"><rect x="418" y="48" width="134" height="40"></rect><text class="n-title" x="428" y="67">AuthManager</text><text class="n-sub" x="428" y="81">Login &amp; Token 401</text></g>
+              <g class="svg-node" data-jump="TaskManager"><rect x="418" y="96" width="134" height="40"></rect><text class="n-title" x="428" y="115">TaskManager</text><text class="n-sub" x="428" y="129">Task &amp; Need Review</text></g>
+              <g class="svg-node" data-jump="WorkTimeTracker"><rect x="418" y="144" width="134" height="40"></rect><text class="n-title" x="428" y="163">WorkTimeTracker</text><text class="n-sub" x="428" y="177">Target 9 Jam Harian</text></g>
+              <g class="svg-node" data-jump="ActivityTracker"><rect x="418" y="192" width="134" height="40"></rect><text class="n-title" x="428" y="211">ActivityTracker</text><text class="n-sub" x="428" y="225">Log Jendela &amp; Domain</text></g>
+              <g class="svg-node" data-jump="IdleChecker"><rect x="418" y="240" width="134" height="36"></rect><text class="n-title" x="428" y="262">IdleChecker</text></g>
+              <g class="svg-node" data-jump="UpdateManager"><rect x="418" y="282" width="134" height="36"></rect><text class="n-title" x="428" y="304">UpdateManager</text></g>
+
+              <path class="svg-edge" d="M 394 165 L 418 68"></path>
+              <path class="svg-edge" d="M 394 165 L 418 116"></path>
+              <path class="svg-edge" d="M 394 165 L 418 164"></path>
+              <path class="svg-edge" d="M 394 165 L 418 212"></path>
+              <path class="svg-edge" d="M 394 165 L 418 258"></path>
+              <path class="svg-edge" d="M 394 165 L 418 300"></path>
+
+              <rect class="svg-group-box" x="606" y="14" width="202" height="312"></rect>
+              <text class="svg-group-title" x="618" y="34">3. Penyimpanan &amp; Platform</text>
+
+              <g class="svg-node" data-jump="DatabaseManager"><rect x="620" y="54" width="174" height="48"></rect><text class="n-title" x="632" y="75">DatabaseManager</text><text class="n-sub" x="632" y="90">SQLite &amp; 5 Repository</text></g>
+              <g class="svg-node" data-jump="SQLiteSchema"><rect x="620" y="114" width="174" height="44"></rect><text class="n-title" x="632" y="135">SQLiteSchema</text><text class="n-sub" x="632" y="149">9 Tabel deskmon.db</text></g>
+              <g class="svg-node" data-jump="ApiClient"><rect x="620" y="174" width="174" height="44"></rect><text class="n-title" x="632" y="195">ApiClient</text><text class="n-sub" x="632" y="209">Bearer Auth HTTP</text></g>
+              <g class="svg-node" data-jump="BackendRestApi"><rect x="620" y="230" width="174" height="44"></rect><text class="n-title" x="632" y="251">BackendRestApi</text><text class="n-sub" x="632" y="265">15 Endpoint &amp; Update</text></g>
+              <g class="svg-node" data-jump="WindowInfoProvider"><rect x="620" y="282" width="174" height="36"></rect><text class="n-title" x="632" y="304">WindowInfoProvider</text></g>
+
+              <path class="svg-edge" marker-end="url(#arr)" d="M 552 116 L 620 78"></path>
+              <path class="svg-edge" marker-end="url(#arr)" d="M 552 164 L 620 194"></path>
+              <path class="svg-edge" marker-end="url(#arr)" d="M 552 300 L 620 252"></path>
+            </svg>
+          `;
+        }
+
+        if (tab === "task") {
+          return `
+            <svg class="flow-svg" viewBox="0 0 820 220" aria-label="Diagram Alur Task dan Idle">
+              <defs>
+                <marker id="arr2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="currentColor"></path>
+                </marker>
+              </defs>
+              <g class="svg-node" data-jump="CurrentTaskView"><rect x="16" y="42" width="150" height="54"></rect><text class="n-title" x="28" y="65">CurrentTaskView</text><text class="n-sub" x="28" y="82">Klik Play / Switch</text></g>
+              <path class="svg-edge" marker-end="url(#arr2)" d="M 166 69 L 204 69"></path>
+
+              <g class="svg-node core" data-jump="TaskManager"><rect x="204" y="42" width="156" height="54"></rect><text class="n-title" x="216" y="65">TaskManager</text><text class="n-sub" x="216" y="82">Cooldown 2s &amp; Ping</text></g>
+              <path class="svg-edge" marker-end="url(#arr2)" d="M 360 69 L 404 69"></path>
+
+              <g class="svg-node" data-jump="WorkTimeTracker"><rect x="404" y="20" width="170" height="46"></rect><text class="n-title" x="416" y="41">WorkTimeTracker</text><text class="n-sub" x="416" y="55">Hitung Jam Kerja</text></g>
+              <g class="svg-node" data-jump="ActivityTracker"><rect x="404" y="82" width="170" height="46"></rect><text class="n-title" x="416" y="103">ActivityTracker</text><text class="n-sub" x="416" y="117">Catat App &amp; Domain</text></g>
+
+              <path class="svg-edge" marker-end="url(#arr2)" d="M 489 128 L 489 156"></path>
+              <g class="svg-node" data-jump="IdleChecker"><rect x="404" y="156" width="170" height="46"></rect><text class="n-title" x="416" y="177">IdleChecker</text><text class="n-sub" x="416" y="191">Auto-Pause saat Idle</text></g>
+
+              <path class="svg-edge" marker-end="url(#arr2)" d="M 574 179 L 630 179"></path>
+              <g class="svg-node" data-jump="IdleNotificationWindow"><rect x="630" y="154" width="174" height="50"></rect><text class="n-title" x="640" y="175">IdleNotification</text><text class="n-sub" x="640" y="191">Popup saat Kembali Aktif</text></g>
+
+              <path class="svg-edge" marker-end="url(#arr2)" d="M 574 43 L 630 43"></path>
+              <g class="svg-node" data-jump="NeedReviewDialog"><rect x="630" y="18" width="174" height="50"></rect><text class="n-title" x="640" y="39">NeedReviewDialog</text><text class="n-sub" x="640" y="55">Kirim Review / Catatan</text></g>
+
+              <path class="svg-edge" marker-end="url(#arr2)" d="M 282 96 L 282 156"></path>
+              <g class="svg-node" data-jump="TaskDetailsDialog"><rect x="204" y="156" width="156" height="46"></rect><text class="n-title" x="216" y="177">TaskDetailsDialog</text><text class="n-sub" x="216" y="191">Isi Detail Pekerjaan</text></g>
+            </svg>
+          `;
+        }
+
+        if (tab === "update") {
+          return `
+            <svg class="flow-svg" viewBox="0 0 820 190" aria-label="Diagram Alur Auto-Update">
+              <defs>
+                <marker id="arr3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="currentColor"></path>
+                </marker>
+              </defs>
+              <g class="svg-node" data-jump="HeaderLayout"><rect x="16" y="34" width="155" height="56"></rect><text class="n-title" x="28" y="57">HeaderLayout</text><text class="n-sub" x="28" y="74">Timer 3m / Settings</text></g>
+              <path class="svg-edge" marker-end="url(#arr3)" d="M 171 62 L 210 62"></path>
+
+              <g class="svg-node core" data-jump="UpdateManager"><rect x="210" y="34" width="166" height="56"></rect><text class="n-title" x="222" y="57">UpdateManager</text><text class="n-sub" x="222" y="74">Cek Versi &amp; SHA-256</text></g>
+              <path class="svg-edge" marker-end="url(#arr3)" d="M 376 62 L 418 62"></path>
+
+              <g class="svg-node" data-jump="BackendRestApi"><rect x="418" y="34" width="174" height="56"></rect><text class="n-title" x="430" y="57">version.json</text><text class="n-sub" x="430" y="74">Unduh .zip / .tar.gz</text></g>
+              <path class="svg-edge" marker-end="url(#arr3)" d="M 592 62 L 632 62"></path>
+
+              <g class="svg-node" data-jump="UpdateDialog"><rect x="632" y="34" width="170" height="56"></rect><text class="n-title" x="644" y="57">UpdateDialog</text><text class="n-sub" x="644" y="74">Siap / Restart App</text></g>
+
+              <path class="svg-edge" marker-end="url(#arr3)" d="M 717 90 L 717 122 L 293 122 L 293 90"></path>
+              <text class="svg-edge-label" x="395" y="139">armRestartToUpdate() -&gt; ganti biner saat keluar</text>
+            </svg>
+          `;
+        }
+
+        return `
+          <svg class="flow-svg" viewBox="0 0 820 200" aria-label="Diagram Alur Tutup Aplikasi lintas OS">
+            <defs>
+              <marker id="arr4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="currentColor"></path>
+              </marker>
+            </defs>
+            <g class="svg-node" data-jump="WindowControls"><rect x="16" y="64" width="150" height="54"></rect><text class="n-title" x="26" y="87">WindowControls</text><text class="n-sub" x="26" y="104">Klik Tombol Tutup (x)</text></g>
+            <path class="svg-edge" marker-end="url(#arr4)" d="M 166 91 L 204 91"></path>
+
+            <g class="svg-node core" data-jump="CloseConfirmDialog"><rect x="204" y="64" width="176" height="54"></rect><text class="n-title" x="214" y="87">CloseConfirmDialog</text><text class="n-sub" x="214" y="104">Tray / Menu Bar vs Quit</text></g>
+
+            <path class="svg-edge" marker-end="url(#arr4)" d="M 380 76 L 444 46"></path>
+            <g class="svg-node" data-jump="Main"><rect x="444" y="20" width="166" height="48"></rect><text class="n-title" x="456" y="41">window.hide()</text><text class="n-sub" x="456" y="56">Tray (Win/Lin) / Bar (Mac)</text></g>
+
+            <path class="svg-edge" marker-end="url(#arr4)" d="M 380 106 L 444 134"></path>
+            <g class="svg-node" data-jump="EarlyLeaveDialog"><rect x="444" y="110" width="166" height="48"></rect><text class="n-title" x="456" y="131">EarlyLeaveDialog</text><text class="n-sub" x="456" y="146">Jika Kerja &lt; 9 Jam</text></g>
+
+            <path class="svg-edge" marker-end="url(#arr4)" d="M 610 134 L 646 134"></path>
+            <g class="svg-node" data-jump="AppController"><rect x="646" y="110" width="158" height="48"></rect><text class="n-title" x="656" y="131">AppController</text><text class="n-sub" x="656" y="146">requestApplicationQuit()</text></g>
+          </svg>
+        `;
+      }
+
+      function renderDiagramWidget(showAll) {
+        const tabs = [
+          { id: "arch", label: "Arsitektur Sistem", caption: "Alur panggilan dari QML (View/Singleton) menuju C++ Services lewat facade AppController (logger), lalu ke SQLite dan REST API." },
+          { id: "task", label: "Siklus Task & Idle", caption: "Bagaimana TaskManager, WorkTimeTracker, ActivityTracker, dan IdleChecker bekerja bersamaan saat pengguna mengaktifkan task." },
+          { id: "update", label: "Auto-Update (3 Menit)", caption: "Siklus pemeriksaan otomatis 3 menit dan tombol header menuju version.json hingga penggantian biner saat restart." },
+          { id: "close", label: "Tutup Aplikasi lintas OS", caption: "Perilaku tombol tutup jendela: tetap berjalan di System Tray (Windows/Linux) atau Menu Bar (macOS) versus keluar penuh." }
+        ];
+
+        const active = tabs.find(t => t.id === state.activeDiagram) || tabs[0];
+        if (showAll) {
+          return tabs.map(t => `
+            <h3 class="sub-title" id="diag-${esc(t.id)}">${esc(t.label)}</h3>
+            <div class="diagram-box">
+              <div class="diagram-canvas">${renderDiagramSvg(t.id)}</div>
+              <div class="diagram-caption">${esc(t.caption)} <strong>Klik kotak manapun untuk membuka dokumentasinya.</strong></div>
+            </div>
+          `).join("");
+        }
+
+        return `
+          <div class="diagram-box">
+            <div class="diagram-tabs" role="tablist">
+              ${tabs.map(t => `
+                <button type="button" class="diagram-tab ${t.id === active.id ? "active" : ""}" data-diag="${esc(t.id)}">${esc(t.label)}</button>
+              `).join("")}
+            </div>
+            <div class="diagram-canvas">${renderDiagramSvg(active.id)}</div>
+            <div class="diagram-caption">${esc(active.caption)} <strong>Tip: klik node pada diagram untuk membuka dokumentasi objeknya.</strong></div>
+          </div>
+        `;
+      }
+
+      function bindDiagramEvents(container) {
+        container.querySelectorAll(".diagram-tab").forEach(btn => {
+          btn.addEventListener("click", () => {
+            state.activeDiagram = btn.getAttribute("data-diag");
+            renderMain();
+          });
+        });
+        container.querySelectorAll(".svg-node[data-jump]").forEach(node => {
+          node.addEventListener("click", () => {
+            const target = node.getAttribute("data-jump");
+            if (byId[target]) navigate("object", target);
+          });
+        });
+      }
+
+      function renderComponentStage(id) {
+        const isDark = state.previewTheme === "dark";
+        const pPrimary = isDark ? "#00e0a8" : "#047857";
+        const pDanger = isDark ? "#EF4444" : "#DC2626";
+        const pSuccess = isDark ? "#10B981" : "#059669";
+        const pWarning = isDark ? "#F59E0B" : "#B45309";
+        const pInfo = isDark ? "#3B82F6" : "#2563EB";
+        const pNeutral = isDark ? "#bdbdbd" : "#64748B";
+
+        if (id === "CustomButton") {
+          return `
+            <button type="button" class="dk-btn" style="background:${pPrimary};color:#fff">Primary Action</button>
+            <button type="button" class="dk-btn" style="background:${pDanger};color:#fff">Quit / Danger</button>
+            <button type="button" class="dk-btn" style="background:transparent;color:var(--dk-text);border:1px solid var(--dk-border)">Outline / Secondary</button>
+            <button type="button" class="dk-btn" style="background:${pPrimary};color:#fff" disabled>Disabled</button>
+          `;
+        }
+
+        if (id === "CustomTextField") {
+          return `
+            <input class="dk-field" type="text" placeholder="Email atau username..." value="developer@pranala.co.id" />
+            <input class="dk-field" type="password" placeholder="Password..." value="secret123" />
+          `;
+        }
+
+        if (id === "CustomCard") {
+          return `
+            <div style="width:340px;background:var(--dk-card);border:1px solid var(--dk-divider);border-radius:10px;padding:16px">
+              <div style="font-weight:600;font-size:14px;color:var(--dk-text);margin-bottom:4px">CustomCard Container</div>
+              <div style="font-size:13px;color:var(--dk-light-text)">Kontainer standar Deskmon dengan <code>Theme.cardColor</code>, border <code>Theme.dividerColor</code>, dan radius <code>10px</code>.</div>
+            </div>
+          `;
+        }
+
+        if (id === "StatusBadge") {
+          const map = {
+            "On-Progress": pSuccess,
+            "Review": pInfo,
+            "Paused": pWarning,
+            "Need Revise": pDanger,
+            "Pending": pNeutral
+          };
+          return Object.keys(map).map(label => {
+            const c = map[label];
+            const selected = state.previewOpts.badgeStatus === label;
+            return `<span class="dk-badge" style="color:${c};border-color:${c};background:${c}1f;${selected ? "box-shadow:0 0 0 2px " + c + "33" : ""}">${esc(label)}</span>`;
+          }).join("");
+        }
+
+        if (id === "WorkTimerCard") {
+          const hrs = state.previewOpts.workHours;
+          const totalSec = 32400;
+          const elapsedSec = Math.round(hrs * 3600);
+          const pct = Math.min(100, Math.round((elapsedSec / totalSec) * 100));
+          const h = Math.floor(elapsedSec / 3600);
+          const m = Math.floor((elapsedSec % 3600) / 60);
+          const done = elapsedSec >= totalSec;
+          const accent = done ? pSuccess : pPrimary;
+          return `
+            <div style="width:320px;background:var(--dk-card);border:1px solid var(--dk-divider);border-radius:10px;padding:12px 14px">
+              <div style="display:flex;align-items:center;gap:6px;margin-bottom:6px">
+                <span style="width:3px;height:14px;border-radius:1.5px;background:${pPrimary};display:inline-block"></span>
+                <span style="font-size:11px;font-weight:600;color:${pPrimary}">Time At Work</span>
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
+                <span style="font-family:var(--font-mono);font-size:16px;font-weight:700;color:${done ? pSuccess : "var(--dk-text)"}">${h}h ${m}m</span>
+                <span style="font-size:10px;font-weight:700;padding:2px 8px;border-radius:6px;color:${accent};border:1px solid ${accent}40;background:${accent}18">${pct}%</span>
+              </div>
+              <div style="display:flex;gap:6px;font-size:11.5px;color:var(--dk-light-text)">
+                <span style="padding:3px 8px;border-radius:6px;background:${pPrimary}12">In: 08:30</span>
+                <span style="padding:3px 8px;border-radius:6px;background:${pPrimary}12">Out: 17:30</span>
+              </div>
+            </div>
+          `;
+        }
+
+        if (id === "ToastNotification") {
+          const t = state.previewOpts.toastType;
+          const colorMap = { success: pSuccess, info: "var(--dk-divider)", warning: pWarning, error: pDanger };
+          const textMap = {
+            success: { msg: "Update v2.0.1.1 berhasil diunduh dan siap dipasang.", act: "Restart Application" },
+            info: { msg: "Memeriksa pembaruan aplikasi ke server...", act: "" },
+            warning: { msg: "Tidak ada aktivitas terdeteksi selama 3 menit.", act: "Lihat Detail" },
+            error: { msg: "Gagal menyambung ke server ping sementara.", act: "Coba Lagi" }
+          };
+          const item = textMap[t] || textMap.success;
+          return `
+            <div class="dk-toast" style="border-color:${colorMap[t]}">
+              <div>
+                <div style="font-size:13.5px;font-weight:500;color:var(--dk-text)">${esc(item.msg)}</div>
+                ${item.act ? `<div style="font-size:12.5px;font-weight:600;margin-top:3px;color:${t === "error" ? pDanger : pPrimary}">${esc(item.act)}</div>` : ""}
+              </div>
+              <span style="color:var(--dk-light-text);font-size:16px;cursor:pointer">&times;</span>
+            </div>
+          `;
+        }
+
+        if (id === "WindowControls") {
+          return `
+            <div style="display:inline-flex;align-items:center;gap:4px;padding:6px 10px;border-radius:8px;background:var(--dk-card);border:1px solid var(--dk-divider)">
+              <span style="font-size:12px;color:var(--dk-muted);margin-right:8px">Windows / Linux Header:</span>
+              <span style="width:32px;height:28px;display:inline-flex;align-items:center;justify-content:center;border-radius:6px;color:var(--dk-text)">&#8722;</span>
+              <span style="width:32px;height:28px;display:inline-flex;align-items:center;justify-content:center;border-radius:6px;color:var(--dk-text)">&#9633;</span>
+              <span style="width:32px;height:28px;display:inline-flex;align-items:center;justify-content:center;border-radius:6px;color:var(--dk-text)">&times;</span>
+            </div>
+          `;
+        }
+
+        if (id === "HeaderLayout") {
+          const hs = state.previewOpts.headerState;
+          let updatePill = "";
+          if (hs === "downloading") updatePill = `<span class="dk-btn" style="height:28px;font-size:12px;background:${pPrimary}1a;color:${pPrimary};border:1px solid ${pPrimary}50">Downloading 68%</span>`;
+          else if (hs === "ready") updatePill = `<span class="dk-btn" style="height:28px;font-size:12px;background:${pPrimary};color:#fff">Restart Application (v2.0.1.1)</span>`;
+          else if (hs === "manual") updatePill = `<span class="dk-btn" style="height:28px;font-size:12px;background:${pWarning};color:#fff">Update Available</span>`;
+          return `
+            <div class="dk-headerbar">
+              <div style="display:flex;align-items:center;gap:8px;font-weight:700;font-size:14px;color:var(--dk-text)">
+                <span style="width:22px;height:22px;border-radius:5px;background:${pPrimary};color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:12px">D</span>
+                <span>Deskmon</span>
+                <span style="font-size:11px;color:var(--dk-muted);font-weight:500">v${esc(DOCS.version)}</span>
+              </div>
+              <div style="font-size:13px;font-weight:600;color:var(--dk-text)">Nandito Ditama</div>
+              <div style="display:flex;align-items:center;gap:8px">
+                ${updatePill}
+                <span style="font-size:12px;padding:4px 8px;border:1px solid var(--dk-border);border-radius:6px;color:var(--dk-light-text)">Settings &#9662;</span>
+                <span style="font-size:13px;color:var(--dk-text);padding:0 4px">&times;</span>
+              </div>
+            </div>
+          `;
+        }
+
+        if (id === "CloseConfirmDialog") {
+          const isMac = state.previewOpts.closeOs === "macos";
+          return `
+            <div class="dk-dialog">
+              <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
+                <div style="display:flex;align-items:center;gap:10px">
+                  <span style="width:36px;height:36px;border-radius:8px;background:${pPrimary}22;border:1px solid ${pPrimary}55;color:${pPrimary};display:inline-flex;align-items:center;justify-content:center;font-weight:700">D</span>
+                  <div>
+                    <div style="font-size:15px;font-weight:600">Close Application</div>
+                    <div style="font-size:12px;color:var(--dk-light-text)">${isMac ? "macOS Menu Bar" : "System Tray"}</div>
+                  </div>
+                </div>
+                <span style="color:var(--dk-light-text);font-size:18px">&times;</span>
+              </div>
+              <div style="padding:10px 12px;border-radius:10px;background:var(--dk-header);border:1px solid var(--dk-divider);font-size:12.5px;margin-bottom:14px">
+                ${isMac
+                  ? "Do you want to keep Deskmon running in the Menu Bar or quit the application completely?"
+                  : "Do you want to keep Deskmon running in the System Tray or quit the application completely?"}
+              </div>
+              <div style="display:flex;justify-content:flex-end;gap:8px">
+                <span class="dk-btn" style="background:${pDanger};color:#fff">Quit</span>
+                <span class="dk-btn" style="background:${pPrimary};color:#fff">${isMac ? "Keep in Menu Bar" : "Run in Tray"}</span>
+              </div>
+            </div>
+          `;
+        }
+
+        if (id === "UpdateDialog") {
+          const u = state.previewOpts.updateState;
+          const accent = u === "error" ? pDanger : (u === "manual" ? pWarning : pPrimary);
+          const msg = u === "ready"
+            ? "Versi v2.0.1.1 telah diunduh & diverifikasi. Restart untuk memasang pembaruan."
+            : u === "downloading"
+              ? "Mengunduh paket pembaruan v2.0.1.1... (68%)"
+              : "Gagal memverifikasi checksum SHA-256 paket update.";
+          return `
+            <div class="dk-dialog">
+              <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
+                <div style="display:flex;align-items:center;gap:10px">
+                  <span style="width:36px;height:36px;border-radius:8px;background:${accent}22;border:1px solid ${accent}55;color:${accent};display:inline-flex;align-items:center;justify-content:center;font-weight:700">${u === "error" ? "!" : "D"}</span>
+                  <div>
+                    <div style="font-size:15px;font-weight:600">${u === "error" ? "Update Gagal" : "Pembaruan Deskmon"}</div>
+                    <div style="font-size:12px;color:var(--dk-light-text)">Saat ini: v${esc(DOCS.version)}</div>
+                  </div>
+                </div>
+                <span style="color:var(--dk-light-text);font-size:18px">&times;</span>
+              </div>
+              <div style="padding:10px 12px;border-radius:10px;background:var(--dk-header);border:1px solid var(--dk-divider);font-size:12.5px;margin-bottom:14px">${esc(msg)}</div>
+              <div style="display:flex;justify-content:flex-end;gap:8px">
+                <span class="dk-btn" style="background:transparent;color:var(--dk-text);border:1px solid var(--dk-border)">Tutup</span>
+                ${u === "ready" ? `<span class="dk-btn" style="background:${pPrimary};color:#fff">Restart Application</span>` : ""}
+                ${u === "error" ? `<span class="dk-btn" style="background:${pDanger};color:#fff">Retry Update</span>` : ""}
+              </div>
+            </div>
+          `;
+        }
+
+        return "";
+      }
+
+      function renderPreviewBlock(item) {
+        if (!PREVIEWABLE_IDS.has(item.id)) return "";
+
+        let extraControls = "";
+        if (item.id === "ToastNotification") {
+          extraControls = ["success", "info", "warning", "error"].map(t =>
+            `<button type="button" class="seg-btn ${state.previewOpts.toastType === t ? "active" : ""}" data-opt="toastType" data-val="${t}">${t}</button>`
+          ).join("");
+        } else if (item.id === "CloseConfirmDialog") {
+          extraControls = [
+            { val: "windows", label: "Windows / Linux" },
+            { val: "macos", label: "macOS" }
+          ].map(o => `<button type="button" class="seg-btn ${state.previewOpts.closeOs === o.val ? "active" : ""}" data-opt="closeOs" data-val="${o.val}">${o.label}</button>`).join("");
+        } else if (item.id === "UpdateDialog") {
+          extraControls = ["ready", "downloading", "error"].map(u =>
+            `<button type="button" class="seg-btn ${state.previewOpts.updateState === u ? "active" : ""}" data-opt="updateState" data-val="${u}">${u}</button>`
+          ).join("");
+        } else if (item.id === "HeaderLayout") {
+          extraControls = ["idle", "downloading", "ready", "manual"].map(h =>
+            `<button type="button" class="seg-btn ${state.previewOpts.headerState === h ? "active" : ""}" data-opt="headerState" data-val="${h}">${h}</button>`
+          ).join("");
+        } else if (item.id === "WorkTimerCard") {
+          extraControls = [
+            { val: 3, label: "3 Jam" },
+            { val: 6.5, label: "6.5 Jam" },
+            { val: 9.2, label: "9 Jam+" }
+          ].map(w => `<button type="button" class="seg-btn ${state.previewOpts.workHours === w.val ? "active" : ""}" data-opt="workHours" data-val="${w.val}">${w.label}</button>`).join("");
+        }
+
+        const snippet = item.usage || (item.name + " {\n    // ...\n}");
+
+        return `
+          <div class="example-box">
+            <div class="example-toolbar">
+              <span class="example-label">Live Preview &mdash; ${esc(item.name)}</span>
+              <div class="example-controls">
+                ${extraControls}
+                <button type="button" class="seg-btn ${state.previewTheme === "light" ? "active" : ""}" data-prev-theme="light">Light Theme</button>
+                <button type="button" class="seg-btn ${state.previewTheme === "dark" ? "active" : ""}" data-prev-theme="dark">Dark Theme</button>
+              </div>
+            </div>
+            <div class="preview-stage ${state.previewTheme === "dark" ? "dk-dark" : "dk-light"}">
+              ${renderComponentStage(item.id)}
+            </div>
+            <div class="code-footer">
+              <button type="button" class="copy-btn" data-copy="${esc(snippet)}">Copy</button>
+              <pre><code>${esc(snippet)}</code></pre>
+            </div>
+          </div>
+        `;
+      }
+
+      function bindPreviewEvents(container) {
+        container.querySelectorAll("[data-prev-theme]").forEach(btn => {
+          btn.addEventListener("click", () => {
+            state.previewTheme = btn.getAttribute("data-prev-theme");
+            renderMain();
+          });
+        });
+
+        container.querySelectorAll("[data-opt]").forEach(btn => {
+          btn.addEventListener("click", () => {
+            const key = btn.getAttribute("data-opt");
+            let val = btn.getAttribute("data-val");
+            if (key === "workHours") val = parseFloat(val);
+            state.previewOpts[key] = val;
+            renderMain();
+          });
+        });
+
+        container.querySelectorAll(".copy-btn").forEach(btn => {
+          btn.addEventListener("click", () => {
+            const txt = btn.getAttribute("data-copy");
+            if (navigator.clipboard) {
+              navigator.clipboard.writeText(txt).then(() => {
+                btn.textContent = "Copied";
+                setTimeout(() => { btn.textContent = "Copy"; }, 1200);
+              });
+            }
+          });
+        });
+      }
+
+      function renderOverview() {
+        el.toc.innerHTML = `
+          <div class="toc-title">Di halaman ini</div>
+          <ul class="toc-list">
+            <li><a href="#sec-diagrams">Diagram Alur</a></li>
+            <li><a href="#sec-previews">Sorotan Komponen UI</a></li>
+            <li><a href="#sec-index">Indeks Semua Modul</a></li>
+          </ul>
+        `;
+
+        let html = `
+          <h1 class="doc-title">Dokumentasi Referensi Deskmon v${esc(DOCS.version)}</h1>
+          <p class="doc-lead">
+            Referensi teknis untuk arsitektur C++ dan antarmuka QML Deskmon (${DOCS.items.length} modul aktif, 9 tabel SQLite, dan 15 endpoint REST API).
+            Klik node pada diagram atau pilih modul dari daftar di bawah untuk membaca API dan pratinjau komponennya.
+          </p>
+
+          <h2 class="sec-title" id="sec-diagrams">Diagram Alur &amp; Arsitektur</h2>
+          <p class="prose">Pilih tab diagram di bawah untuk memahami hubungan antar modul inti. Setiap kotak pada diagram dapat diklik langsung.</p>
+          ${renderDiagramWidget(false)}
+
+          <h2 class="sec-title" id="sec-previews">Sorotan Komponen UI (Live Preview)</h2>
+          <p class="prose">Contoh pratinjau komponen QML interaktif mengikuti token warna asli di <code>Theme.qml</code>. Buka tab <a href="#previews" id="goPreviewsLink">Preview UI</a> untuk melihat semua ${PREVIEWABLE_IDS.size} komponen.</p>
+          ${renderPreviewBlock(byId["CloseConfirmDialog"])}
+
+          <h2 class="sec-title" id="sec-index">Indeks Modul per Kategori</h2>
+        `;
+
+        for (const cat of DOCS.categories) {
+          const items = DOCS.items.filter(it => it.category === cat.id);
+          if (!items.length) continue;
+          html += `
+            <h3 class="sub-title">${esc(cat.title)}</h3>
+            <p class="prose">${mdInline(cat.description)}</p>
+            <table class="api-table">
+              <thead>
+                <tr>
+                  <th style="width:210px">Objek</th>
+                  <th style="width:130px">Tipe</th>
+                  <th>Ringkasan</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${items.map(it => `
+                  <tr>
+                    <td>
+                      <a href="#${encodeURIComponent(it.id)}" class="obj-link" data-id="${esc(it.id)}"><strong>${esc(it.name)}</strong></a>
+                      ${PREVIEWABLE_IDS.has(it.id) ? `<span class="tag-inline" style="margin-left:6px">Preview</span>` : ""}
+                    </td>
+                    <td><span class="tag-inline">${esc(it.kind)}</span></td>
+                    <td>${mdInline(it.summary)}</td>
+                  </tr>
+                `).join("")}
+              </tbody>
+            </table>
+          `;
+        }
+
+        el.content.innerHTML = html;
+        bindDiagramEvents(el.content);
+        bindPreviewEvents(el.content);
+        el.content.querySelectorAll(".obj-link").forEach(a => {
+          a.addEventListener("click", e => {
+            e.preventDefault();
+            navigate("object", a.getAttribute("data-id"));
+          });
+        });
+        const pvLink = document.getElementById("goPreviewsLink");
+        if (pvLink) pvLink.addEventListener("click", e => { e.preventDefault(); navigate("previews"); });
+      }
+
+      function renderDiagramsPage() {
+        el.toc.innerHTML = `
+          <div class="toc-title">Diagram</div>
+          <ul class="toc-list">
+            <li><a href="#diag-arch">Arsitektur Sistem</a></li>
+            <li><a href="#diag-task">Siklus Task &amp; Idle</a></li>
+            <li><a href="#diag-update">Auto-Update (3 Menit)</a></li>
+            <li><a href="#diag-close">Tutup Aplikasi lintas OS</a></li>
+          </ul>
+        `;
+
+        el.content.innerHTML = `
+          <div class="breadcrumb"><button type="button" id="bcHome">Overview</button> <span>/</span> <span>Diagram Alur</span></div>
+          <h1 class="doc-title">Diagram Arsitektur &amp; Alur Kerja</h1>
+          <p class="doc-lead">Visualisasi alur data utama di Deskmon v${esc(DOCS.version)}. Klik salah satu kotak di dalam diagram untuk langsung membuka halaman dokumentasi kelas/komponen terkait.</p>
+          ${renderDiagramWidget(true)}
+        `;
+
+        document.getElementById("bcHome").addEventListener("click", () => navigate("overview"));
+        bindDiagramEvents(el.content);
+      }
+
+      function renderPreviewsPage() {
+        const previewItems = Array.from(PREVIEWABLE_IDS).map(id => byId[id]).filter(Boolean);
+        el.toc.innerHTML = `
+          <div class="toc-title">Komponen UI</div>
+          <ul class="toc-list">
+            ${previewItems.map(it => `<li><a href="#pv-${esc(it.id)}">${esc(it.name)}</a></li>`).join("")}
+          </ul>
+        `;
+
+        el.content.innerHTML = `
+          <div class="breadcrumb"><button type="button" id="bcHome">Overview</button> <span>/</span> <span>Preview UI</span></div>
+          <h1 class="doc-title">Galeri Pratinjau Komponen QML</h1>
+          <p class="doc-lead">Pratinjau langsung komponen dan dialog penting Deskmon dengan toggle Light/Dark Mode sesuai token warna <code>Theme.qml</code>. Klik judul komponen untuk membuka daftar properti dan sinyalnya.</p>
+          ${previewItems.map(it => `
+            <h2 class="sec-title" id="pv-${esc(it.id)}">
+              <a href="#${encodeURIComponent(it.id)}" class="obj-link" data-id="${esc(it.id)}">${esc(it.name)}</a>
+            </h2>
+            <p class="prose">${mdInline(it.summary)}</p>
+            ${renderPreviewBlock(it)}
+          `).join("")}
+        `;
+
+        document.getElementById("bcHome").addEventListener("click", () => navigate("overview"));
+        el.content.querySelectorAll(".obj-link").forEach(a => {
+          a.addEventListener("click", e => {
+            e.preventDefault();
+            navigate("object", a.getAttribute("data-id"));
+          });
+        });
+        bindPreviewEvents(el.content);
+      }
+
+      function renderObjectDetail(id) {
+        const item = byId[id];
+        if (!item) {
+          renderOverview();
+          return;
+        }
+        const cat = DOCS.categories.find(c => c.id === item.category);
+        const hasPreview = PREVIEWABLE_IDS.has(item.id);
+        const totalMembers = (item.properties || []).length + (item.methods || []).length + (item.signals || []).length + (item.enums || []).length;
+        const q = state.memberQuery.trim().toLowerCase();
+
+        const match = (m) => !q || (m.name || "").toLowerCase().includes(q) || (m.signature || "").toLowerCase().includes(q) || (m.type || m.returnType || "").toLowerCase().includes(q);
+        const props = (item.properties || []).filter(match);
+        const methods = (item.methods || []).filter(match);
+        const signals = (item.signals || []).filter(match);
+        const enums = (item.enums || []).filter(match);
+
+        const tocItems = [];
+        if (hasPreview) tocItems.push(["sec-preview", "Live Preview"]);
+        if ((item.relations || []).length || (item.usedBy || []).length) tocItems.push(["sec-rel", "Relasi Modul"]);
+        if ((item.properties || []).length) tocItems.push(["sec-props", item.id === "SQLiteSchema" ? "Tabel SQLite" : "Properties"]);
+        if ((item.methods || []).length) tocItems.push(["sec-methods", item.id === "BackendRestApi" ? "REST Endpoints" : "Methods & Functions"]);
+        if ((item.signals || []).length) tocItems.push(["sec-signals", "Signals"]);
+        if ((item.enums || []).length) tocItems.push(["sec-enums", "Enums"]);
+        if (item.usage && !hasPreview) tocItems.push(["sec-usage", "Contoh Penggunaan"]);
+
+        el.toc.innerHTML = `
+          <div class="toc-title">Di halaman ini</div>
+          <ul class="toc-list">
+            ${tocItems.map(([href, label]) => `<li><a href="#${href}">${esc(label)}</a></li>`).join("")}
+          </ul>
+        `;
+
+        let html = `
+          <div class="breadcrumb">
+            <button type="button" id="bcHome">Overview</button>
+            <span>/</span>
+            <span>${esc(cat ? cat.title : item.category)}</span>
+            <span>/</span>
+            <span>${esc(item.name)}</span>
+          </div>
+
+          <h1 class="doc-title">${esc(item.name)}</h1>
+          <p class="doc-lead">${mdInline(item.summary)}</p>
+          ${item.role ? `<p class="prose">${mdInline(item.role)}</p>` : ""}
+
+          <table class="meta-table">
+            <tbody>
+              <tr><th>Sumber File</th><td><code>${esc(item.file)}</code></td></tr>
+              <tr><th>Kategori</th><td>${esc(cat ? cat.title : item.category)} &middot; <span class="tag-inline">${esc(item.kind)}</span></td></tr>
+              ${item.baseClass ? `<tr><th>Turunan / Root</th><td><code>${esc(item.baseClass)}</code></td></tr>` : ""}
+              <tr><th>Ringkasan API</th><td>${(item.properties || []).length} properti, ${(item.methods || []).length} metode/endpoint, ${(item.signals || []).length} sinyal</td></tr>
+            </tbody>
+          </table>
+        `;
+
+        if (hasPreview) {
+          html += `<h2 class="sec-title" id="sec-preview">Live Preview &amp; Contoh QML</h2>` + renderPreviewBlock(item);
+        }
+
+        if ((item.relations || []).length || (item.usedBy || []).length) {
+          html += `<h2 class="sec-title" id="sec-rel">Relasi Antar Modul</h2>`;
+          if ((item.relations || []).length) {
+            html += `<p class="prose"><strong>Bergantung pada / memanggil:</strong><br/>` +
+              item.relations.map(r => `<button type="button" class="link-chip" data-jump="${esc(r)}">${esc(r)}</button>`).join("") + `</p>`;
+          }
+          if ((item.usedBy || []).length) {
+            html += `<p class="prose"><strong>Digunakan oleh:</strong><br/>` +
+              item.usedBy.map(r => `<button type="button" class="link-chip" data-jump="${esc(r)}">${esc(r)}</button>`).join("") + `</p>`;
+          }
+        }
+
+        if (totalMembers > 8) {
+          html += `
+            <div class="member-filter-bar">
+              <span style="font-size:13px;color:var(--text-muted)">Menampilkan API untuk <strong>${esc(item.name)}</strong></span>
+              <input id="memberFilter" class="member-filter-input" type="search" placeholder="Filter properti, fungsi, atau sinyal..." value="${esc(state.memberQuery)}" />
+            </div>
+          `;
+        }
+
+        if ((item.properties || []).length) {
+          const propTitle = item.id === "SQLiteSchema" ? "Daftar Tabel SQLite" : (item.id === "BackendRestApi" ? "Update Manifest" : "Properties");
+          html += `<h2 class="sec-title" id="sec-props">${propTitle} (${props.length})</h2>`;
+          if (props.length) {
+            html += `
+              <table class="api-table">
+                <thead>
+                  <tr>
+                    <th style="width:210px">Nama</th>
+                    <th style="width:150px">Tipe</th>
+                    <th>Deklarasi &amp; Keterangan</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${props.map(p => `
+                    <tr>
+                      <td><code class="sig-name">${esc(p.name)}</code></td>
+                      <td><code>${esc(p.type)}</code></td>
+                      <td>
+                        <div class="mono-sig">${esc(p.signature)}</div>
+                        <div style="color:var(--text-muted);font-size:12.5px;margin-top:3px">${describeMember("prop", item, p)}</div>
+                      </td>
+                    </tr>
+                  `).join("")}
+                </tbody>
+              </table>
+            `;
+          } else {
+            html += `<p class="prose">Tidak ada properti yang cocok dengan filter "${esc(state.memberQuery)}".</p>`;
+          }
+        }
+
+        if ((item.methods || []).length) {
+          const mTitle = item.id === "BackendRestApi" ? "REST Endpoints" : "Methods &amp; Functions";
+          html += `<h2 class="sec-title" id="sec-methods">${mTitle} (${methods.length})</h2>`;
+          if (methods.length) {
+            html += `
+              <table class="api-table">
+                <thead>
+                  <tr>
+                    <th>Signature</th>
+                    <th style="width:120px">Jenis</th>
+                    <th style="width:36%">Keterangan</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${methods.map(m => {
+                    let badge = `<span class="tag-inline">Method</span>`;
+                    if (item.id === "BackendRestApi") {
+                      const verb = (m.name.split(" ")[0] || "GET").toLowerCase();
+                      badge = `<span class="tag-inline tag-http-${esc(verb)}">${esc(verb.toUpperCase())}</span>`;
+                    } else if (m.invokable && item.kind === "C++ Class") {
+                      badge = `<span class="tag-inline">Q_INVOKABLE</span>`;
+                    } else if (m.slot) {
+                      badge = `<span class="tag-inline">Slot</span>`;
+                    } else if (m.static) {
+                      badge = `<span class="tag-inline">static</span>`;
+                    }
+                    return `
+                      <tr>
+                        <td><div class="mono-sig">${esc(m.signature)}</div></td>
+                        <td>${badge}</td>
+                        <td style="font-size:13px;color:var(--text-secondary)">${describeMember("method", item, m)}</td>
+                      </tr>
+                    `;
+                  }).join("")}
+                </tbody>
+              </table>
+            `;
+          } else {
+            html += `<p class="prose">Tidak ada method yang cocok dengan filter "${esc(state.memberQuery)}".</p>`;
+          }
+        }
+
+        if ((item.signals || []).length) {
+          html += `<h2 class="sec-title" id="sec-signals">Signals (${signals.length})</h2>`;
+          if (signals.length) {
+            html += `
+              <table class="api-table">
+                <thead>
+                  <tr>
+                    <th style="width:48%">Signature Sinyal</th>
+                    <th>Keterangan</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${signals.map(s => `
+                    <tr>
+                      <td><div class="mono-sig">${esc(s.signature)}</div></td>
+                      <td style="font-size:13px;color:var(--text-secondary)">${describeMember("signal", item, s)}</td>
+                    </tr>
+                  `).join("")}
+                </tbody>
+              </table>
+            `;
+          } else {
+            html += `<p class="prose">Tidak ada sinyal yang cocok dengan filter "${esc(state.memberQuery)}".</p>`;
+          }
+        }
+
+        if ((item.enums || []).length) {
+          html += `
+            <h2 class="sec-title" id="sec-enums">Enums (${enums.length})</h2>
+            <table class="api-table">
+              <thead><tr><th style="width:200px">Enum</th><th>Nilai</th></tr></thead>
+              <tbody>
+                ${enums.map(e => `<tr><td><code>${esc(e.name)}</code></td><td>${e.values.map(v => `<code>${esc(v)}</code>`).join(" ")}</td></tr>`).join("")}
+              </tbody>
+            </table>
+          `;
+        }
+
+        if (item.usage && !hasPreview) {
+          html += `
+            <h2 class="sec-title" id="sec-usage">Contoh Penggunaan</h2>
+            <div class="example-box">
+              <div class="code-footer" style="border-top:0">
+                <button type="button" class="copy-btn" data-copy="${esc(item.usage)}">Copy</button>
+                <pre><code>${esc(item.usage)}</code></pre>
+              </div>
+            </div>
+          `;
+        }
+
+        el.content.innerHTML = html;
+        document.getElementById("bcHome").addEventListener("click", () => navigate("overview"));
+        el.content.querySelectorAll("[data-jump]").forEach(btn => {
+          btn.addEventListener("click", () => {
+            const target = btn.getAttribute("data-jump");
+            if (byId[target]) navigate("object", target);
+          });
+        });
+        bindPreviewEvents(el.content);
+
+        const mf = document.getElementById("memberFilter");
+        if (mf) {
+          mf.addEventListener("input", () => {
+            const pos = mf.selectionStart;
+            state.memberQuery = mf.value;
+            renderObjectDetail(id);
+            const mf2 = document.getElementById("memberFilter");
+            if (mf2) {
+              mf2.focus();
+              mf2.setSelectionRange(pos, pos);
+            }
+          });
+        }
+      }
+
+      function renderMain() {
+        if (state.view === "diagrams") renderDiagramsPage();
+        else if (state.view === "previews") renderPreviewsPage();
+        else if (state.view === "object" && state.selectedId) renderObjectDetail(state.selectedId);
+        else renderOverview();
+      }
+
+      // Global Search (Ctrl+K)
+      function runSearch(query) {
+        const q = query.trim().toLowerCase();
+        if (!q) {
+          el.searchResults.classList.remove("open");
+          el.searchResults.innerHTML = "";
+          return;
+        }
+        const hits = [];
+        for (const it of DOCS.items) {
+          if (it.name.toLowerCase().includes(q) || (it.summary || "").toLowerCase().includes(q)) {
+            hits.push({ id: it.id, title: it.name, sub: it.file, kind: it.kind, score: it.name.toLowerCase().startsWith(q) ? 10 : 5 });
+            continue;
+          }
+          const matchedMember = (it.properties || []).find(p => p.name.toLowerCase().includes(q))
+            || (it.methods || []).find(m => m.name.toLowerCase().includes(q))
+            || (it.signals || []).find(s => s.name.toLowerCase().includes(q));
+          if (matchedMember) {
+            hits.push({ id: it.id, title: it.name + "." + matchedMember.name, sub: matchedMember.signature, kind: "Member", score: 3 });
+          }
+        }
+        hits.sort((a, b) => b.score - a.score);
+        const top = hits.slice(0, 12);
+        state.searchSel = 0;
+
+        if (!top.length) {
+          el.searchResults.innerHTML = `<div class="search-item"><div><div class="search-item-title">Tidak ditemukan</div><div class="search-item-sub">Coba kata kunci lain</div></div></div>`;
+        } else {
+          el.searchResults.innerHTML = top.map((h, i) => `
+            <div class="search-item ${i === 0 ? "selected" : ""}" data-id="${esc(h.id)}">
+              <div>
+                <div class="search-item-title">${esc(h.title)}</div>
+                <div class="search-item-sub">${esc(h.sub)}</div>
+              </div>
+              <span class="search-item-kind">${esc(h.kind)}</span>
+            </div>
+          `).join("");
+          el.searchResults.querySelectorAll(".search-item[data-id]").forEach(row => {
+            row.addEventListener("mousedown", e => {
+              e.preventDefault();
+              el.searchResults.classList.remove("open");
+              navigate("object", row.getAttribute("data-id"));
+            });
+          });
+        }
+        el.searchResults.classList.add("open");
+      }
+
+      el.searchInput.addEventListener("input", () => runSearch(el.searchInput.value));
+      el.searchInput.addEventListener("focus", () => { if (el.searchInput.value.trim()) runSearch(el.searchInput.value); });
+      el.searchInput.addEventListener("blur", () => setTimeout(() => el.searchResults.classList.remove("open"), 150));
+
+      el.searchInput.addEventListener("keydown", e => {
+        const items = el.searchResults.querySelectorAll(".search-item[data-id]");
+        if (!items.length) return;
+        if (e.key === "ArrowDown") {
+          e.preventDefault();
+          state.searchSel = (state.searchSel + 1) % items.length;
+        } else if (e.key === "ArrowUp") {
+          e.preventDefault();
+          state.searchSel = (state.searchSel - 1 + items.length) % items.length;
+        } else if (e.key === "Enter") {
+          e.preventDefault();
+          const target = items[state.searchSel];
+          if (target) {
+            el.searchResults.classList.remove("open");
+            navigate("object", target.getAttribute("data-id"));
+          }
+          return;
+        }
+        items.forEach((it, idx) => it.classList.toggle("selected", idx === state.searchSel));
+      });
+
+      document.addEventListener("keydown", e => {
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+          e.preventDefault();
+          el.searchInput.focus();
+          el.searchInput.select();
+        }
+      });
+
+      function applyHash() {
+        const h = decodeURIComponent((location.hash || "").replace(/^#/, ""));
+        if (h === "diagrams") { state.view = "diagrams"; state.selectedId = null; }
+        else if (h === "previews") { state.view = "previews"; state.selectedId = null; }
+        else if (h && byId[h]) { state.view = "object"; state.selectedId = h; }
+        else { state.view = "overview"; state.selectedId = null; }
+        updateNavButtons();
+        renderSidebar();
+        renderMain();
+      }
+
+      window.addEventListener("hashchange", applyHash);
+      applyHash();
+    })();
+  </script>
+</body>
+</html>

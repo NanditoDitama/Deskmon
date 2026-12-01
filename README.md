@@ -1,6 +1,6 @@
 # Deskmon
 
-**Deskmon** adalah aplikasi desktop lintas platform (Windows, macOS, dan Linux) berbasis **Qt 6 / QML** dan **C++17** untuk memantau aktivitas kerja, penggunaan aplikasi dan situs web, manajemen tugas (*task tracking*), deteksi *idle*, serta produktivitas harian.
+**Deskmon** adalah aplikasi desktop lintas platform (Windows, macOS, dan Linux) berbasis **Qt 6 / QML** dan **C++17** untuk memantau aktivitas kerja, penggunaan aplikasi dan situs web, manajemen tugas (*task tracking*), deteksi *idle*, serta produktivitas harian. Daftar perubahan fitur tersedia di [CHANGELOG.md](CHANGELOG.md).
 
 ---
 
@@ -22,6 +22,9 @@ Deskmon/
 ├── .github/workflows/
 │   ├── release.yml                     # CI/CD multi-OS build & generator version.json
 │   └── unit-tests.yml                  # CI otomatis unit test C++ & QML (Linux, Windows, macOS)
+├── docs/
+│   ├── index.html                      # Dokumentasi referensi interaktif (buka di browser)
+│   └── docs-data.js                    # Data objek C++, QML, SQLite, & API (auto-generated)
 ├── installer/
 │   ├── assets/                         # Aset visual wizard Inno Setup (.bmp)
 │   ├── build_win_installer_package.bat # Packaging installer & update ZIP (Windows)
@@ -42,6 +45,7 @@ Deskmon/
 │   └── Main.qml                        # Root window & router aplikasi
 ├── resources/                          # Ikon SVG, gambar, dan ikon aplikasi
 ├── scripts/
+│   ├── generate_docs.py                # Generator docs/docs-data.js dari source C++ & QML
 │   └── sync_i18n.py                    # Auto-scan & sinkronisasi kamus i18n QML
 ├── src/
 │   ├── app/                            # main.cpp & AppController
@@ -49,6 +53,7 @@ Deskmon/
 │   └── features/                       # auth, tasks, tracking, productivity, worktime, profile, updater
 ├── tests/                              # Unit tests (Qt Test & Qt Quick Test) & E2E tests
 ├── CMakeLists.txt
+├── CHANGELOG.md                        # Catatan perubahan fitur dari v1.0.3.3 ke v2.x
 ├── version.txt                         # Single source of truth versi aplikasi
 ├── build.bat                           # Skrip build cepat (Windows)
 ├── build.sh                            # Skrip build cepat (Linux & macOS)
