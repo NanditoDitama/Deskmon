@@ -76,15 +76,20 @@ private slots:
         QCOMPARE(AuthManager::parseArpMacFromOutput(macArpOut), QStringLiteral("00-1a-2b-3c-04-05"));
         QVERIFY(AuthManager::parseArpMacFromOutput(QStringLiteral("? (192.168.10.1) at (incomplete) on en0")).isEmpty());
 
-        // macOS fallback `netstat -rn -f inet` (must skip non-IPv4 link# entries from utun/VPN)
+        // macOS fallback `netstat -rn -f inet` (must skip non-IPv4 link# entries from utun/VPN and parse UHLWIir gateway MACs)
         const QString macNetstatOut = QStringLiteral(
             "Routing tables\n"
             "Internet:\n"
             "Destination        Gateway            Flags               Netif Expire\n"
             "default            link#16            UCSIg               utun3\n"
             "default            192.168.10.1       UGScg                 en0\n"
-            "127                127.0.0.1          UCS                   lo0\n");
-        QCOMPARE(AuthManager::parseMacOsNetstatGateways(macNetstatOut), QStringList{QStringLiteral("192.168.10.1")});
+            "127                127.0.0.1          UCS                   lo0\n"
+            "192.168.10.1       0:1a:2b:3c:4:5     UHLWIir               en0   1199\n"
+            "192.168.10.50      aa:bb:cc:dd:ee:01  UHLWIi                en0    800\n");
+        const QStringList macNetstatGws = AuthManager::parseMacOsNetstatGateways(macNetstatOut);
+        QCOMPARE(macNetstatGws, QStringList{QStringLiteral("192.168.10.1")});
+        QCOMPARE(AuthManager::parseMacOsNetstatArpMacs(macNetstatOut, macNetstatGws),
+                 QStringList{QStringLiteral("00-1a-2b-3c-04-05")});
 
         // Linux `/proc/net/route` (little-endian hex) + `/proc/net/arp`
         const QString procRoute = QStringLiteral(

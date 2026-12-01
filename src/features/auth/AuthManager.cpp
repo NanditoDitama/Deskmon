@@ -18,6 +18,9 @@
 #include <windows.h>
 #include <iphlpapi.h>
 #include <vector>
+#elif defined(Q_OS_MACOS)
+#include <QHostAddress>
+#include <QUdpSocket>
 #endif
 
 namespace {
@@ -84,6 +87,24 @@ QStringList AuthManager::parseMacOsNetstatGateways(const QString &netstatOutput)
         }
     }
     return gatewayIps;
+}
+
+QStringList AuthManager::parseMacOsNetstatArpMacs(const QString &netstatOutput, const QStringList &gatewayIps)
+{
+    QStringList macs;
+    if (gatewayIps.isEmpty()) {
+        return macs;
+    }
+    const QStringList lines = netstatOutput.split(QLatin1Char('\n'));
+    for (const QString &rawLine : lines) {
+        const QString line = rawLine.trimmed();
+        if (line.isEmpty()) continue;
+        const QStringList cols = line.split(QRegularExpression(QStringLiteral("\\s+")), Qt::SkipEmptyParts);
+        if (cols.size() >= 2 && gatewayIps.contains(cols[0])) {
+            appendUniqueMac(macs, parseArpMacFromOutput(cols[1]));
+        }
+    }
+    return macs;
 }
 
 QString AuthManager::parseArpMacFromOutput(const QString &arpOrNeighOutput)
@@ -235,13 +256,16 @@ QStringList AuthManager::collectGatewayMacs()
         runMacCmd(QStringLiteral("/sbin/route"), QStringLiteral("route"),
                   {QStringLiteral("-n"), QStringLiteral("get"), QStringLiteral("default")}));
 
-    const QStringList netstatGws = parseMacOsNetstatGateways(
-        runMacCmd(QStringLiteral("/usr/sbin/netstat"), QStringLiteral("netstat"),
-                  {QStringLiteral("-rn"), QStringLiteral("-f"), QStringLiteral("inet")}));
-    for (const QString &gw : netstatGws) {
+    QString netstatOut = runMacCmd(QStringLiteral("/usr/sbin/netstat"), QStringLiteral("netstat"),
+                                   {QStringLiteral("-rn"), QStringLiteral("-f"), QStringLiteral("inet")});
+    for (const QString &gw : parseMacOsNetstatGateways(netstatOut)) {
         if (!gatewayIps.contains(gw)) {
             gatewayIps << gw;
         }
+    }
+
+    for (const QString &mac : parseMacOsNetstatArpMacs(netstatOut, gatewayIps)) {
+        appendUniqueMac(macs, mac);
     }
 
     QString arpAllCache;
@@ -256,7 +280,7 @@ QStringList AuthManager::collectGatewayMacs()
 
         if (refreshAllCache || arpAllCache.isEmpty()) {
             arpAllCache = runMacCmd(QStringLiteral("/usr/sbin/arp"), QStringLiteral("arp"),
-                                    {QStringLiteral("-a"), QStringLiteral("-n")});
+                                    {QStringLiteral("-an")});
         }
         const QString targetToken = QStringLiteral("(%1)").arg(gw);
         for (const QString &line : arpAllCache.split(QLatin1Char('\n'))) {
@@ -267,21 +291,39 @@ QStringList AuthManager::collectGatewayMacs()
         return macs.size() > before;
     };
 
-    for (const QString &gw : gatewayIps) {
-        if (resolveGatewayMacFromArp(gw, false)) {
-            continue;
+    if (macs.isEmpty()) {
+        for (const QString &gw : gatewayIps) {
+            if (resolveGatewayMacFromArp(gw, false)) {
+                break;
+            }
         }
+    }
 
-        // ARP cache missed (common before first IPv4 packet to gateway): trigger Layer-2 ARP actively, then re-read
-        runMacCmd(QStringLiteral("/sbin/ping"), QStringLiteral("ping"),
-                  {QStringLiteral("-c"), QStringLiteral("1"), QStringLiteral("-W"), QStringLiteral("300"), gw},
-                  800, false);
-        resolveGatewayMacFromArp(gw, true);
+    if (macs.isEmpty()) {
+        for (const QString &gw : gatewayIps) {
+            // Trigger both kernel ARP resolution and macOS Local Network privacy prompt (with NSLocalNetworkUsageDescription)
+            QUdpSocket probeSocket;
+            probeSocket.writeDatagram(QByteArray(1, '\0'), QHostAddress(gw), 9);
+
+            runMacCmd(QStringLiteral("/sbin/ping"), QStringLiteral("ping"),
+                      {QStringLiteral("-c"), QStringLiteral("1"), QStringLiteral("-W"), QStringLiteral("300"), gw},
+                      800, false);
+            resolveGatewayMacFromArp(gw, true);
+        }
+        if (macs.isEmpty()) {
+            netstatOut = runMacCmd(QStringLiteral("/usr/sbin/netstat"), QStringLiteral("netstat"),
+                                   {QStringLiteral("-rn"), QStringLiteral("-f"), QStringLiteral("inet")});
+            for (const QString &mac : parseMacOsNetstatArpMacs(netstatOut, gatewayIps)) {
+                appendUniqueMac(macs, mac);
+            }
+        }
     }
 
     if (macs.isEmpty()) {
         qWarning() << "[AuthManager] No gateway MAC resolved on macOS. Detected gateways:" << gatewayIps
-                   << "arp -a -n:" << arpAllCache.left(600);
+                   << "netstat:" << netstatOut.left(600)
+                   << "arp -an:" << arpAllCache.left(600)
+                   << "Hint: check System Settings > Privacy & Security > Local Network permission for Deskmon.";
     }
 #else
     QStringList gatewayIps;
