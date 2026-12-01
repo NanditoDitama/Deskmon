@@ -21,6 +21,7 @@ public:
     static QStringList collectGatewayMacs();
     static QString normalizeMacAddress(const QString &raw);
     static QStringList parseMacOsRouteGateways(const QString &routeOutput);
+    static QStringList parseMacOsNetstatGateways(const QString &netstatOutput);
     static QString parseArpMacFromOutput(const QString &arpOrNeighOutput);
     static QStringList parseLinuxProcNetRouteGateways(const QString &procRouteContent);
     static QStringList parseLinuxProcNetArpMacs(const QString &procArpContent, const QStringList &gatewayIps);

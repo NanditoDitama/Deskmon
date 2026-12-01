@@ -6,6 +6,7 @@ on:
       - main
       - master
       - develop
+      - Deskmon-v2
   pull_request:
   workflow_dispatch:
 
@@ -110,4 +111,5 @@ jobs:
         run: |
           cmake -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON
           cmake --build build --parallel
+          ctest --test-dir build -R "test_app_controller_and_platform|test_services_idle_auth" -V
           ctest --test-dir build --output-on-failure
