@@ -209,16 +209,26 @@ QStringList AuthManager::collectGatewayMacs()
         }
     }
 #elif defined(Q_OS_MACOS)
-    const auto runMacCmd = [](const QString &absPath, const QString &fallbackName, const QStringList &args) -> QString {
+    const auto runMacCmd = [](const QString &absPath, const QString &fallbackName, const QStringList &args,
+                              int timeoutMs = 1000, bool warnOnNonZero = true) -> QString {
         const QString bin = QFile::exists(absPath) ? absPath : fallbackName;
         QProcess proc;
         proc.start(bin, args);
-        if (!proc.waitForFinished(1000) || proc.exitCode() != 0) {
-            qWarning() << "[AuthManager] macOS command failed:" << bin << args
-                       << "exit:" << proc.exitCode() << "err:" << proc.errorString();
+        if (!proc.waitForFinished(timeoutMs)) {
+            qWarning() << "[AuthManager] macOS command timeout:" << bin << args << "err:" << proc.errorString();
+            proc.kill();
             return QString();
         }
-        return QString::fromUtf8(proc.readAllStandardOutput());
+        const QString stdOut = QString::fromUtf8(proc.readAllStandardOutput());
+        if (proc.exitCode() != 0) {
+            if (warnOnNonZero) {
+                const QString stdErr = QString::fromUtf8(proc.readAllStandardError()).trimmed();
+                qWarning() << "[AuthManager] macOS command failed:" << bin << args
+                           << "exit:" << proc.exitCode() << "out:" << stdOut.trimmed() << "err:" << stdErr;
+            }
+            return QString();
+        }
+        return stdOut;
     };
 
     QStringList gatewayIps = parseMacOsRouteGateways(
@@ -235,27 +245,43 @@ QStringList AuthManager::collectGatewayMacs()
     }
 
     QString arpAllCache;
-    for (const QString &gw : gatewayIps) {
-        const QString arpOut = runMacCmd(QStringLiteral("/usr/sbin/arp"), QStringLiteral("arp"),
-                                         {QStringLiteral("-n"), gw});
+    const auto resolveGatewayMacFromArp = [&](const QString &gw, bool refreshAllCache) -> bool {
         const int before = macs.size();
+        const QString arpOut = runMacCmd(QStringLiteral("/usr/sbin/arp"), QStringLiteral("arp"),
+                                         {QStringLiteral("-n"), gw}, 1000, false);
         appendUniqueMac(macs, parseArpMacFromOutput(arpOut));
-        if (macs.size() == before) {
-            if (arpAllCache.isEmpty()) {
-                arpAllCache = runMacCmd(QStringLiteral("/usr/sbin/arp"), QStringLiteral("arp"),
-                                        {QStringLiteral("-a"), QStringLiteral("-n")});
-            }
-            const QString targetToken = QStringLiteral("(%1)").arg(gw);
-            for (const QString &line : arpAllCache.split(QLatin1Char('\n'))) {
-                if (line.contains(targetToken)) {
-                    appendUniqueMac(macs, parseArpMacFromOutput(line));
-                }
+        if (macs.size() > before) {
+            return true;
+        }
+
+        if (refreshAllCache || arpAllCache.isEmpty()) {
+            arpAllCache = runMacCmd(QStringLiteral("/usr/sbin/arp"), QStringLiteral("arp"),
+                                    {QStringLiteral("-a"), QStringLiteral("-n")});
+        }
+        const QString targetToken = QStringLiteral("(%1)").arg(gw);
+        for (const QString &line : arpAllCache.split(QLatin1Char('\n'))) {
+            if (line.contains(targetToken)) {
+                appendUniqueMac(macs, parseArpMacFromOutput(line));
             }
         }
+        return macs.size() > before;
+    };
+
+    for (const QString &gw : gatewayIps) {
+        if (resolveGatewayMacFromArp(gw, false)) {
+            continue;
+        }
+
+        // ARP cache missed (common before first IPv4 packet to gateway): trigger Layer-2 ARP actively, then re-read
+        runMacCmd(QStringLiteral("/sbin/ping"), QStringLiteral("ping"),
+                  {QStringLiteral("-c"), QStringLiteral("1"), QStringLiteral("-W"), QStringLiteral("300"), gw},
+                  800, false);
+        resolveGatewayMacFromArp(gw, true);
     }
 
     if (macs.isEmpty()) {
-        qWarning() << "[AuthManager] No gateway MAC resolved on macOS. Detected gateways:" << gatewayIps;
+        qWarning() << "[AuthManager] No gateway MAC resolved on macOS. Detected gateways:" << gatewayIps
+                   << "arp -a -n:" << arpAllCache.left(600);
     }
 #else
     QStringList gatewayIps;
