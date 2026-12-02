@@ -449,12 +449,15 @@ private slots:
         });
 
         QSignalSpy pendingSpy(m_taskManager.get(), &TaskManager::pendingNeedReviewTasksChanged);
+        QSignalSpy notifSpy(m_taskManager.get(), &TaskManager::showNotification);
         m_taskManager->submitNeedReview(502, "Need supervisor review");
 
         QCOMPARE(m_taskManager->activeTaskId(), -1);
         QVERIFY(m_taskManager->isTaskPendingNeedReview(502));
         QVERIFY(m_taskManager->pendingNeedReviewTaskIds().contains(QVariant(502)));
         QTRY_VERIFY_WITH_TIMEOUT(postAttempts >= 1, 2000);
+        // Wait until the first HTTP 500 reply completes on client so in-flight guard clears before retry
+        QTRY_VERIFY_WITH_TIMEOUT(notifSpy.count() >= 1, 3000);
 
         // Selecting 502 while awaiting Need Review confirmation must be blocked
         m_taskManager->setActiveTask(502);
