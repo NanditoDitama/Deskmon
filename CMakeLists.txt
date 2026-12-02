@@ -385,11 +385,27 @@ else()
 endif()
 
 if(APPLE)
+    add_executable(deskmon-mac-helper
+        src/platform/mac/deskmon_mac_helper.cpp
+    )
+    target_include_directories(deskmon-mac-helper PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/src
+    )
+    set_target_properties(deskmon-mac-helper PROPERTIES
+        CXX_STANDARD 17
+        CXX_STANDARD_REQUIRED ON
+    )
     set_target_properties(Deskmon PROPERTIES
         MACOSX_BUNDLE TRUE
         MACOSX_BUNDLE_INFO_PLIST "${CMAKE_CURRENT_SOURCE_DIR}/resources/Info.plist.in"
         MACOSX_BUNDLE_BUNDLE_VERSION ${PROJECT_VERSION}
         MACOSX_BUNDLE_SHORT_VERSION_STRING ${PROJECT_VERSION}
+    )
+    add_dependencies(Deskmon deskmon-mac-helper)
+    add_custom_command(TARGET Deskmon POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_BUNDLE_CONTENT_DIR:Deskmon>/Helpers"
+        COMMAND ${CMAKE_COMMAND} -E copy "$<TARGET_FILE:deskmon-mac-helper>" "$<TARGET_BUNDLE_CONTENT_DIR:Deskmon>/Helpers/deskmon-mac-helper"
+        COMMENT "Bundling deskmon-mac-helper into Deskmon.app/Contents/Helpers"
     )
 elseif(WIN32)
     set_target_properties(Deskmon PROPERTIES

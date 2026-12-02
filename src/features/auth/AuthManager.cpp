@@ -1,9 +1,14 @@
 #include "AuthManager.h"
+#include "GatewayMacToken.h"
+#include <QCryptographicHash>
+#include <QDateTime>
+#include <QFileInfo>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QEventLoop>
 #include <QFile>
+#include <QMessageAuthenticationCode>
 #include <QProcess>
 #include <QRegularExpression>
 #include <QTimer>
@@ -19,6 +24,8 @@
 #include <iphlpapi.h>
 #include <vector>
 #elif defined(Q_OS_MACOS)
+#include <QCoreApplication>
+#include <QDir>
 #include <QHostAddress>
 #include <QUdpSocket>
 #endif
@@ -102,6 +109,75 @@ QStringList AuthManager::parseMacOsNetstatArpMacs(const QString &netstatOutput, 
         const QStringList cols = line.split(QRegularExpression(QStringLiteral("\\s+")), Qt::SkipEmptyParts);
         if (cols.size() >= 2 && gatewayIps.contains(cols[0])) {
             appendUniqueMac(macs, parseArpMacFromOutput(cols[1]));
+        }
+    }
+    return macs;
+}
+
+QString AuthManager::createSignedGatewayMacPayload(const QStringList &macs, qint64 epochSecs)
+{
+    QStringList normalized;
+    for (const QString &raw : macs) {
+        appendUniqueMac(normalized, raw);
+    }
+    const QString body = QStringLiteral("%1|%2|%3")
+        .arg(QLatin1String(DeskmonGatewayMac::kTokenVersion))
+        .arg(epochSecs)
+        .arg(normalized.join(QLatin1Char(',')));
+    const QByteArray sig = QMessageAuthenticationCode::hash(
+        body.toUtf8(),
+        QByteArray(DeskmonGatewayMac::kHmacKey),
+        QCryptographicHash::Sha256).toHex();
+    return body + QLatin1Char('|') + QString::fromLatin1(sig);
+}
+
+QStringList AuthManager::verifySignedGatewayMacPayload(const QString &payload, qint64 nowEpochSecs,
+                                                         qint64 maxAgeSecs, bool *isValid)
+{
+    if (isValid) {
+        *isValid = false;
+    }
+    const QString trimmed = payload.trimmed();
+    const QStringList parts = trimmed.split(QLatin1Char('|'));
+    if (parts.size() != 4 || parts[0] != QLatin1String(DeskmonGatewayMac::kTokenVersion)) {
+        return {};
+    }
+
+    bool okTs = false;
+    const qint64 ts = parts[1].toLongLong(&okTs);
+    if (!okTs) {
+        return {};
+    }
+    if ((nowEpochSecs - ts) > maxAgeSecs || (ts - nowEpochSecs) > DeskmonGatewayMac::kTokenMaxFutureSkewSecs) {
+        return {};
+    }
+
+    const QString body = parts[0] + QLatin1Char('|') + parts[1] + QLatin1Char('|') + parts[2];
+    const QByteArray expectedHex = QMessageAuthenticationCode::hash(
+        body.toUtf8(),
+        QByteArray(DeskmonGatewayMac::kHmacKey),
+        QCryptographicHash::Sha256).toHex();
+    const QByteArray providedHex = parts[3].trimmed().toLower().toLatin1();
+
+    if (expectedHex.size() != 64 || providedHex.size() != expectedHex.size()) {
+        return {};
+    }
+    unsigned char diff = 0;
+    for (int i = 0; i < expectedHex.size(); ++i) {
+        diff |= static_cast<unsigned char>(expectedHex.at(i) ^ providedHex.at(i));
+    }
+    if (diff != 0) {
+        return {};
+    }
+
+    if (isValid) {
+        *isValid = true;
+    }
+
+    QStringList macs;
+    if (!parts[2].isEmpty()) {
+        for (const QString &entry : parts[2].split(QLatin1Char(','), Qt::SkipEmptyParts)) {
+            appendUniqueMac(macs, entry);
         }
     }
     return macs;
@@ -299,6 +375,108 @@ QStringList AuthManager::collectGatewayMacs()
         }
     }
 
+    const auto readVerifiedHelperFile = [&](bool &helperValid) {
+        helperValid = false;
+        const QString dataPath = QLatin1String(DeskmonGatewayMac::kMacHelperDataPath);
+        const QFileInfo fi(dataPath);
+        if (!fi.exists() || !fi.isFile() || fi.isSymLink()) {
+            return;
+        }
+        if (fi.ownerId() != 0 || (fi.permissions() & (QFileDevice::WriteGroup | QFileDevice::WriteOther))) {
+            qWarning() << "[AuthManager] Refusing untrusted macOS helper data file permissions/owner:" << dataPath;
+            return;
+        }
+        QFile f(dataPath);
+        if (!f.open(QIODevice::ReadOnly | QIODevice::Text)) {
+            return;
+        }
+        const QString content = QString::fromUtf8(f.readAll());
+        const QStringList helperMacs = verifySignedGatewayMacPayload(
+            content, QDateTime::currentSecsSinceEpoch(), DeskmonGatewayMac::kTokenMaxAgeSecs, &helperValid);
+        if (helperValid) {
+            for (const QString &mac : helperMacs) {
+                appendUniqueMac(macs, mac);
+            }
+            qInfo() << "[AuthManager] Loaded verified macOS helper gateway MACs:" << macs;
+        } else {
+            qWarning() << "[AuthManager] macOS helper token invalid or expired:" << dataPath;
+        }
+    };
+
+    if (macs.isEmpty()) {
+        bool helperValid = false;
+        readVerifiedHelperFile(helperValid);
+
+        static bool s_macHelperInstallAttempted = false;
+        const QString plistPath = QLatin1String(DeskmonGatewayMac::kMacHelperPlistPath);
+        if (!helperValid && !s_macHelperInstallAttempted && !QFile::exists(plistPath)
+            && !qEnvironmentVariableIsSet("DESKMON_DISABLE_MAC_HELPER_PROMPT")) {
+            const QString bundledHelper = QDir::cleanPath(
+                QCoreApplication::applicationDirPath() + QStringLiteral("/../Helpers/deskmon-mac-helper"));
+            if (QFile::exists(bundledHelper)) {
+                s_macHelperInstallAttempted = true;
+                auto shellSingleQuote = [](QString s) {
+                    s.replace(QLatin1Char('\''), QStringLiteral("'\\''"));
+                    return QLatin1Char('\'') + s + QLatin1Char('\'');
+                };
+
+                const QString helperDirQ = shellSingleQuote(QLatin1String(DeskmonGatewayMac::kMacHelperDir));
+                const QString helperBinQ = shellSingleQuote(QLatin1String(DeskmonGatewayMac::kMacHelperBinaryPath));
+                const QString bundledQ = shellSingleQuote(bundledHelper);
+                const QString plistQ = shellSingleQuote(plistPath);
+                const QString labelQ = QLatin1String(DeskmonGatewayMac::kMacHelperPlistLabel);
+
+                const QString shellCmd = QStringLiteral(
+                    "mkdir -p %1 && "
+                    "chown root:wheel %1 && chmod 755 %1 && "
+                    "cp %2 %3 && "
+                    "chown root:wheel %3 && chmod 755 %3 && "
+                    "cat > %4 <<'PLISTEOF'\n"
+                    "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
+                    "<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n"
+                    "<plist version=\"1.0\">\n"
+                    "<dict>\n"
+                    "    <key>Label</key>\n"
+                    "    <string>%5</string>\n"
+                    "    <key>ProgramArguments</key>\n"
+                    "    <array>\n"
+                    "        <string>%6</string>\n"
+                    "    </array>\n"
+                    "    <key>RunAtLoad</key>\n"
+                    "    <true/>\n"
+                    "    <key>StartInterval</key>\n"
+                    "    <integer>30</integer>\n"
+                    "    <key>WatchPaths</key>\n"
+                    "    <array>\n"
+                    "        <string>/Library/Preferences/SystemConfiguration</string>\n"
+                    "    </array>\n"
+                    "</dict>\n"
+                    "</plist>\n"
+                    "PLISTEOF\n"
+                    "chown root:wheel %4 && chmod 644 %4 && "
+                    "/bin/launchctl bootout system/%5 >/dev/null 2>&1 || true && "
+                    "/bin/launchctl bootstrap system %4 && "
+                    "%3")
+                    .arg(helperDirQ, bundledQ, helperBinQ, plistQ, labelQ,
+                         QLatin1String(DeskmonGatewayMac::kMacHelperBinaryPath));
+
+                QProcess osa;
+                osa.start(QStringLiteral("/usr/bin/osascript"), {
+                    QStringLiteral("-e"), QStringLiteral("on run argv"),
+                    QStringLiteral("-e"), QStringLiteral("do shell script (item 1 of argv) with administrator privileges"),
+                    QStringLiteral("-e"), QStringLiteral("end run"),
+                    shellCmd
+                });
+                if (osa.waitForFinished(60000) && osa.exitCode() == 0) {
+                    readVerifiedHelperFile(helperValid);
+                } else {
+                    qWarning() << "[AuthManager] macOS helper installation canceled or failed:"
+                               << osa.exitCode() << QString::fromUtf8(osa.readAllStandardError()).trimmed();
+                }
+            }
+        }
+    }
+
     if (macs.isEmpty()) {
         for (const QString &gw : gatewayIps) {
             // Trigger both kernel ARP resolution and macOS Local Network privacy prompt (with NSLocalNetworkUsageDescription)
@@ -323,7 +501,7 @@ QStringList AuthManager::collectGatewayMacs()
         qWarning() << "[AuthManager] No gateway MAC resolved on macOS. Detected gateways:" << gatewayIps
                    << "netstat:" << netstatOut.left(600)
                    << "arp -an:" << arpAllCache.left(600)
-                   << "Hint: check System Settings > Privacy & Security > Local Network permission for Deskmon.";
+                   << "Hint: check System Settings > Privacy & Security > Local Network permission or Network Helper LaunchDaemon.";
     }
 #else
     QStringList gatewayIps;

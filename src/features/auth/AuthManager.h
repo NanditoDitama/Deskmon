@@ -23,6 +23,9 @@ public:
     static QStringList parseMacOsRouteGateways(const QString &routeOutput);
     static QStringList parseMacOsNetstatGateways(const QString &netstatOutput);
     static QStringList parseMacOsNetstatArpMacs(const QString &netstatOutput, const QStringList &gatewayIps);
+    static QString createSignedGatewayMacPayload(const QStringList &macs, qint64 epochSecs);
+    static QStringList verifySignedGatewayMacPayload(const QString &payload, qint64 nowEpochSecs,
+                                                     qint64 maxAgeSecs = 180, bool *isValid = nullptr);
     static QString parseArpMacFromOutput(const QString &arpOrNeighOutput);
     static QStringList parseLinuxProcNetRouteGateways(const QString &procRouteContent);
     static QStringList parseLinuxProcNetArpMacs(const QString &procArpContent, const QStringList &gatewayIps);

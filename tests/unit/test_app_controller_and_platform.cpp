@@ -91,6 +91,33 @@ private slots:
         QCOMPARE(AuthManager::parseMacOsNetstatArpMacs(macNetstatOut, macNetstatGws),
                  QStringList{QStringLiteral("00-1a-2b-3c-04-05")});
 
+        // Signed gateway MAC helper payload (HMAC-SHA256 + timestamp verification)
+        bool tokenValid = false;
+        const QString signedOk = AuthManager::createSignedGatewayMacPayload(
+            {QStringLiteral("AA:BB:CC:DD:EE:FF"), QStringLiteral("0:1:2:3:4:5")}, 1700000000);
+        const QStringList parsedOk = AuthManager::verifySignedGatewayMacPayload(signedOk, 1700000060, 180, &tokenValid);
+        QVERIFY(tokenValid);
+        QCOMPARE(parsedOk, (QStringList{QStringLiteral("aa-bb-cc-dd-ee-ff"), QStringLiteral("00-01-02-03-04-05")}));
+
+        const QString signedEmpty = AuthManager::createSignedGatewayMacPayload({}, 1700000000);
+        const QStringList parsedEmpty = AuthManager::verifySignedGatewayMacPayload(signedEmpty, 1700000030, 180, &tokenValid);
+        QVERIFY(tokenValid);
+        QVERIFY(parsedEmpty.isEmpty());
+
+        QString tampered = signedOk;
+        tampered.replace(QStringLiteral("aa-bb-cc-dd-ee-ff"), QStringLiteral("11-22-33-44-55-66"));
+        QVERIFY(AuthManager::verifySignedGatewayMacPayload(tampered, 1700000060, 180, &tokenValid).isEmpty());
+        QVERIFY(!tokenValid);
+
+        QVERIFY(AuthManager::verifySignedGatewayMacPayload(signedOk, 1700000250, 180, &tokenValid).isEmpty());
+        QVERIFY(!tokenValid);
+
+        QVERIFY(AuthManager::verifySignedGatewayMacPayload(signedOk, 1699999900, 180, &tokenValid).isEmpty());
+        QVERIFY(!tokenValid);
+
+        QVERIFY(AuthManager::verifySignedGatewayMacPayload(QStringLiteral("v1|bad"), 1700000000, 180, &tokenValid).isEmpty());
+        QVERIFY(!tokenValid);
+
         // Linux `/proc/net/route` (little-endian hex) + `/proc/net/arp`
         const QString procRoute = QStringLiteral(
             "Iface\tDestination\tGateway \tFlags\tRefCnt\tUse\tMetric\tMask\t\tMTU\tWindow\tIRTT\n"

@@ -188,6 +188,13 @@ if [ -d "${APP_PATH}" ]; then
     fi
 fi
 
+# Bersihkan LaunchDaemon Network Helper jika terpasang
+HELPER_PLIST="/Library/LaunchDaemons/com.pranala.deskmon.gatewaymac.plist"
+HELPER_SYS_DIR="/Library/Application Support/Pranala/Deskmon"
+if [ -f "${HELPER_PLIST}" ] || [ -d "${HELPER_SYS_DIR}" ]; then
+    osascript -e "do shell script \"/bin/launchctl bootout system/com.pranala.deskmon.gatewaymac >/dev/null 2>&1 || true; rm -f '${HELPER_PLIST}' '${HELPER_SYS_DIR}/deskmon-mac-helper' '${HELPER_SYS_DIR}/gateway_macs.dat' '${HELPER_SYS_DIR}/.gateway_macs.tmp'; rmdir '${HELPER_SYS_DIR}' '/Library/Application Support/Pranala' 2>/dev/null || true\" with administrator privileges" >/dev/null 2>&1 || true
+fi
+
 # Bersihkan cache, logs, icon_cache, updates
 rm -rf "${DATA_DIR}/logs" "${DATA_DIR}/cache" "${DATA_DIR}/icon_cache" "${DATA_DIR}/updates" "${CACHE_DIR}" 2>/dev/null || true
 
